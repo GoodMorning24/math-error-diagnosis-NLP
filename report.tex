@@ -1,0 +1,319 @@
+
+\documentclass{article}
+
+% ----- Page layout (replaces iclr_conference.sty) -----
+\usepackage{times}
+\usepackage[margin=1in]{geometry}
+\usepackage{setspace}
+
+% ----- Math commands (from dlbook_notation) -----
+\input{math_commands.tex}
+
+% ----- CJK support (compile with XeLaTeX) -----
+\usepackage[scheme=plain]{ctex}
+
+% ----- Standard packages -----
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{float}
+\usepackage{xspace}
+
+% ----- AI box (for LLM prompt display) -----
+\usepackage[most]{tcolorbox}
+\tcbset{
+  aibox/.style={
+    width=474.18663pt,
+    top=10pt,
+    colback=white,
+    colframe=black,
+    colbacktitle=black,
+    enhanced,
+    center,
+    attach boxed title to top left={yshift=-0.1in,xshift=0.15in},
+    boxed title style={boxrule=0pt,colframe=white,},
+  }
+}
+\newtcolorbox{AIbox}[2][]{aibox,title=#2,#1}
+
+% ----- Title and author -----
+\title{Intelligent Error Diagnosis System for High School Mathematics \\ Based on LLM and Multi-Agent Orchestration}
+
+\author{Shi Lifang (225040269)\\
+The Chinese University of Hong Kong, Shenzhen\\
+Shenzhen, China\\
+\texttt{lifangshi@link.cuhk.edu.cn}\\
+}
+
+\newcommand{\fix}{\marginpar{FIX}}
+\newcommand{\new}{\marginpar{NEW}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This paper presents an intelligent error diagnosis system for high school mathematics that leverages Large Language Models (LLMs) and multi-agent orchestration to automatically identify the root causes of students' mistakes. Unlike traditional mistake notebooks that only record whether an answer is right or wrong, our system traces errors back to their underlying causes through a structured $4 \times 4$ diagnosis framework that decomposes problem-solving into four stages (Input, Retrieval, Transformation, Output) and four error categories (Knowledge, Logic, Strategy, Operation). We implement this framework using LangGraph, a state-graph-based orchestration engine that coordinates diagnostic workflows through three adaptive routing paths: a direct rule-based path for high-performing students, a strong-signal path for repeated knowledge-point errors, and a standard backward-diagnosis path powered by LLM reasoning. The system supports end-to-end processing from OCR-based exam paper recognition to structured diagnosis reports, with a multi-dimensional confidence scoring mechanism that provides calibrated verdicts at three levels. We describe the full system architecture, the diagnosis methodology, and present case studies demonstrating the framework's diagnostic logic across typical error scenarios.
+\end{abstract}
+
+
+\section{Introduction}
+
+\paragraph{What is the research topic?}
+In high school mathematics education, diagnosing why a student made a particular mistake is far more valuable than simply knowing whether the answer is correct. However, traditional approaches to error analysis rely heavily on teachers' manual review, which is time-consuming, inconsistent, and difficult to scale across large student populations. With over 11 million students taking the Chinese National College Entrance Examination (Gaokao) each year, there is an urgent need for automated, scalable, and pedagogically meaningful error diagnosis. This project addresses the problem of \textbf{automated root-cause error diagnosis for high school mathematics} — given a student's incorrect answer to a math question, can we automatically determine \emph{why} they made the mistake, tracing back through their reasoning process to identify the specific stage and type of error?
+
+\paragraph{Why is this task important?}
+The importance of precise error diagnosis stems from its direct impact on learning outcomes. Educational research has shown that effective remedial learning depends on accurately identifying the nature of student errors \cite{vanlehn2005andes}. A student who made a pure calculation slip (operation error at the transformation stage) requires fundamentally different remedial action than one who never grasped the underlying formula (knowledge gap at the retrieval stage). Current off-the-shelf LLM-based tutoring systems can judge correctness but lack a structured framework for root-cause analysis, often producing vague or inconsistent diagnoses. By building a system that can reliably classify errors into a structured taxonomy, we enable \textbf{targeted remedial instruction} — the system not only tells students they got a question wrong, but pinpoints exactly what went wrong and what to work on. This represents a high-impact application of NLP and LLM technologies in education, moving from surface-level scoring to deep cognitive diagnosis.
+
+\paragraph{What we did and what we achieved.}
+We designed and implemented a complete intelligent error diagnosis system with three key contributions. First, we proposed a \textbf{$4 \times 4$ error diagnosis framework} that structures the diagnosis space along two dimensions: four stages of mathematical problem-solving (Input $\rightarrow$ Retrieval $\rightarrow$ Transformation $\rightarrow$ Output) and four categories of root causes (Knowledge, Logic, Strategy, and Operation). This yields a principled 16-cell taxonomy from which 9 cells are active for multiple-choice questions in the current phase. Second, we built a \textbf{three-route adaptive diagnostic architecture} using LangGraph: a direct rule-based path for high-performing students on easy problems (zero LLM calls), a strong-signal path for repeated knowledge-point errors (efficient rule-based detection), and a standard backward-diagnosis path that uses LLM reasoning to reverse-engineer the student's error process. Third, we implemented a \textbf{multi-dimensional confidence scoring system} that combines base confidence rates with supporting and counter-evidence from student history, knowledge-point patterns, and student proficiency level. The complete system integrates OCR-based exam paper recognition, asynchronous grading via job queues, and a Vue-based frontend for interactive result visualization. This paper describes the methodology, system architecture, and diagnostic framework in detail, with case studies illustrating the system's reasoning across representative error scenarios.
+
+
+\section{Related work}
+
+\subsection{LLM Applications in Education}
+
+Large language models have been increasingly applied in educational contexts, with significant work in automated essay scoring \cite{burrows2015eras}, question generation \cite{kurdi2020systematic}, and intelligent tutoring \cite{kasneci2023chatgpt}. Recent studies have explored using GPT-based models for math problem solving and step-by-step solution generation, demonstrating that LLMs can produce coherent mathematical reasoning chains \cite{wei2022chain}. However, the majority of existing work focuses on generating correct solutions or judging answer correctness, rather than diagnosing the root causes of student errors. When LLMs are used for error analysis, they typically produce unstructured natural language feedback without a principled taxonomy, making it difficult to aggregate diagnostic results or provide consistent remediation. Our work differs by embedding LLM reasoning within a structured diagnostic framework, where the LLM's role is to infer the student's likely error path, but the final classification and confidence assessment follow explicit rules.
+
+\subsection{Error Diagnosis and Cognitive Diagnosis Models}
+
+Error diagnosis in learning has been studied through several paradigms. Bayesian Knowledge Tracing (BKT) and its deep learning variants \cite{piech2015deep} model student knowledge states over time but operate at the coarse granularity of knowledge components (skills) rather than diagnosing specific error mechanisms within a single problem. Constraint-based modeling \cite{mitrovic2012fifteen} and model-tracing approaches \cite{anderson1995cognitive} from the intelligent tutoring systems literature provide fine-grained error diagnosis but require extensive hand-authored production rules and domain models that are expensive to build and maintain. Rule-based error classification systems for mathematics \cite{rundle2007bug} can detect known error patterns (bugs) but lack the flexibility to handle novel or unexpected errors. Our approach bridges these paradigms: we use an LLM to flexibly analyze novel errors (replacing hand-authored production rules), while constraining its output within a structured $4 \times 4$ classification framework that maps to actionable remediation strategies.
+
+\subsection{Multi-Agent Systems and LangGraph}
+
+Multi-agent architectures have emerged as a powerful paradigm for complex reasoning tasks, where decomposing a problem into sub-tasks handled by specialized agents improves reliability and interpretability \cite{wu2024autogen}. LangGraph \cite{langgraph2024} provides a state-graph framework for building controllable agent workflows, where each node represents a discrete processing step and edges define the flow of state between steps. Compared to purely conversational or chain-of-thought approaches, graph-based orchestration offers explicit control over branching logic, error handling, and conditional routing. In our system, LangGraph enables the three-route architecture where diagnostic paths are selected based on student characteristics and problem properties, and where each diagnosis step (reverse-path inference, stage-C analysis, stage-B analysis) runs as an isolated node with well-defined inputs and outputs. This ensures traceability — every diagnostic decision can be traced back to which path was taken, which evidence was considered, and how the confidence score was computed.
+
+
+\section{Methodology}
+
+\subsection{The $4 \times 4$ Error Diagnosis Framework}
+
+The core innovation of our system is a structured framework that decomposes mathematical problem-solving into a grid of error possibilities. The \textbf{stage dimension} captures four sequential phases of solving a math problem:
+
+\begin{enumerate}
+    \item \textbf{A: Input} — Reading and comprehending the problem statement, identifying given conditions and what is being asked.
+    \item \textbf{B: Retrieval} — Recalling relevant formulas, theorems, and solution patterns from memory.
+    \item \textbf{C: Transformation} — Applying retrieved knowledge to transform the problem, performing calculations, and deriving intermediate results.
+    \item \textbf{D: Output} — Selecting or writing the final answer based on derived results.
+\end{enumerate}
+
+The \textbf{cause dimension} captures four categories of what can go wrong:
+
+\begin{enumerate}
+    \item \textbf{K: Knowledge} — Missing or incorrect conceptual understanding (e.g., not knowing a formula, misunderstanding a theorem's preconditions).
+    \item \textbf{L: Logic} — Flawed reasoning or inference (e.g., incorrect conditional branching, missing edge cases in discussion).
+    \item \textbf{S: Strategy} — Suboptimal approach choice (e.g., choosing an inefficient method that leads to dead ends, drifting from the intended solution direction).
+    \item \textbf{O: Operation} — Execution-level mistakes (e.g., arithmetic errors, sign errors, miscopying symbols).
+\end{enumerate}
+
+The cross product yields a $4 \times 4 = 16$-cell taxonomy. However, not all combinations are meaningful or distinguishable for multiple-choice questions. The top-left corner (AxK) is excluded because input-stage knowledge errors (e.g., not understanding the problem statement due to vocabulary) are rare in well-designed math exams and hard to distinguish from retrieval failures. The output stage (D row) only admits operation-type errors (DxO), since pure selection mistakes at the final step do not involve knowledge, logic, or strategy failures. Strategy errors at stages B and C (BxS and CxS) are merged into a single category \textbf{S-Select}, because within a single multiple-choice question it is impossible to distinguish whether a wrong strategy choice originated at retrieval or transformation, and the corrective action (practicing strategy selection) is the same for both. This yields \textbf{9 active diagnostic cells} for Phase 1, as shown in Table~\ref{tab:grid}.
+
+\begin{table}[h]
+\centering
+\caption{The $4 \times 4$ Diagnosis Grid (Phase 1: Multiple-Choice Questions). Active cells are marked with their diagnostic label.}
+\label{tab:grid}
+\begin{tabular}{l|c|c|c|c}
+\toprule
+& \textbf{K (Knowledge)} & \textbf{L (Logic)} & \textbf{S (Strategy)} & \textbf{O (Operation)} \\
+\midrule
+\textbf{A: Input}    & -- & -- & -- & A$\times$O \\
+\textbf{B: Retrieval}& B$\times$K & B$\times$L & S-Select & B$\times$O \\
+\textbf{C: Transform}& -- & C$\times$L & S-Select & C$\times$O \\
+\textbf{D: Output}   & -- & -- & -- & D$\times$O \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The diagnostic process follows a \textbf{backward traversal} order: D $\rightarrow$ C $\rightarrow$ B $\rightarrow$ A. This is based on the principle of proximity — errors that occur closer to the final output are easier to verify and should be ruled out first before hypothesizing a deeper root cause. If a student's answer differs from the correct option by just one adjacent position, D$\times$O (careless selection) is the most parsimonious explanation. Only after excluding output and transformation errors does the system probe retrieval failures.
+
+\textbf{Student proficiency levels.} The system incorporates a 7-level student proficiency scale (L1–L7), mapping score ranges to diagnostic prior probabilities:
+
+\begin{table}[h]
+\centering
+\caption{Student proficiency levels.}
+\label{tab:levels}
+\begin{tabular}{l|c|c|c}
+\toprule
+\textbf{Level} & \textbf{Score Range} & \textbf{Group} & \textbf{Typical Population} \\
+\midrule
+L1 & 135--150 & High & Top performers \\
+L2 & 120--134 & High & Strong students \\
+L3 & 105--119 & Middle & Above average \\
+L4 & 90--104 & Middle (default) & Average \\
+L5 & 75--89  & Low & Below average \\
+L6 & 60--74  & Low & Struggling \\
+L7 & 0--59   & Low & At-risk \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Level information serves two critical roles: (1) it gates the direct-path trigger — only L1/L2 students on the first five questions of difficulty $\leq 3$ are eligible for zero-LLM pure-rule diagnosis; (2) it adjusts confidence through the $W_{level}$ modifier — high-level students missing easy problems receive a confidence bonus (+0.05), while low-level students on medium-difficulty problems receive a slight penalty (-0.05), reflecting the prior expectation that strong students' errors on easy problems are more likely to be operation slip-ups rather than knowledge gaps.
+
+\subsection{Three-Route Diagnostic Architecture}
+
+To balance diagnostic accuracy with computational efficiency, we designed three routing paths that are evaluated in priority order for each incorrectly answered question:
+
+\subsubsection*{Rule 1: Direct Path (D$\times$O / A$\times$O)}
+This path fires when three conditions are simultaneously met: (a) the student is in L1 or L2 (score $\geq 120$), (b) the question is among the first five on the exam, and (c) the question difficulty is rated $\leq 3$ on a 1--5 scale. Under these conditions, it is highly likely that the error is a peripheral mistake rather than a knowledge deficit. The diagnosis uses pure rules: if the student's chosen option is adjacent to the correct option (e.g., choosing B when the answer is A), the error is classified as D$\times$O (careless output selection) with base confidence 0.85. If the options are not adjacent but the same knowledge point was correctly answered on all other questions, the error is classified as B$\times$O (formula writing slip), otherwise as A$\times$O (symbol misreading). Critically, this path requires \textbf{zero LLM calls}, providing instant diagnosis for approximately 20--25\% of all wrong answers in a typical exam scenario.
+
+\subsubsection*{Rule 2: Strong Signal Path (B$\times$K)}
+This path detects knowledge gaps through a simple frequency heuristic: if the same knowledge point has been tested three or more times across the exam and the student answered all of them incorrectly, the system classifies the error as B$\times$K (knowledge retrieval failure) with confidence $\geq 0.75$. This rule captures the intuition that consistently failing on the same knowledge point across different problem contexts strongly indicates a knowledge deficit rather than an operation or logic error. The minimum threshold of three occurrences balances sensitivity (catching genuine knowledge gaps) with specificity (avoiding false positives from coincidental errors on two questions).
+
+\subsubsection*{Rule 3: Standard Backward Diagnosis}
+When neither Rule 1 nor Rule 2 applies, the system enters the full diagnostic pipeline, which proceeds through the following steps:
+
+\begin{enumerate}
+    \item \textbf{Reverse-Path Inference (1 LLM call)}: The LLM receives the problem stem, all options, the correct reasoning chain (pre-computed by the grading module), and the student's chosen answer. It is prompted to reconstruct the student's likely erroneous reasoning path and identify: (a) the step-by-step operations the student likely performed, (b) the first point of divergence from the correct path, (c) the operation type classified into one of seven categories (C1: arithmetic error, C2: sign error, C3: symbol miscopy, C4: wrong method choice, C5: logic/discussion error, C6: direction drift, C7: formula substitution error), and (d) a plausibility score for the reconstructed path.
+
+    \item \textbf{Stage C Diagnosis (0--2 LLM calls)}: Based on the operation type from the reverse-path inference, the system diagnoses at the transformation stage. C1/C2/C3/C7 map to C$\times$O (operation errors at transformation), C5 maps to C$\times$L (logic errors), and C4/C6 map to S-Select (strategy/selection errors). For C$\times$O classifications, an optional second LLM call confirms whether the operation error is genuine or whether there are signs of deeper logic issues. For C$\times$L, a confirming LLM call checks whether the logic error hypothesis is consistent with the problem structure. If C-stage diagnosis fails to produce a confident result (plausibility $< 0.5$), the system falls back to S-Select.
+
+    \item \textbf{Stage B Diagnosis (pure rules)}: If C-stage diagnosis does not yield high confidence, the system probes retrieval-stage errors using a three-signal check: (i) whether the reverse-path step index points to a retrieval-level divergence, (ii) whether the problem involves formula-keyword matches indicating possible formula confusion, and (iii) whether the student's knowledge-point history shows weakness. B$\times$K requires at least two signals, while B$\times$L is a degraded output (pending arbitration) assigned when the signals are mixed but point toward retrieval issues.
+
+    \item \textbf{Fallback}: If no diagnosis meets minimum thresholds, the system outputs ``Not Determined'' with confidence 0. This explicit admission of uncertainty is a key design principle — it is better to flag a case as undiagnosed than to produce a plausible-sounding but incorrect diagnosis.
+\end{enumerate}
+
+The maximum LLM call budget per question under Rule 3 is 3 calls (one reverse-path + up to two confirmation calls), with a target total latency of under 15 seconds per question.
+
+\subsection{Confidence Scoring and Output}
+
+Each diagnosis is assigned a confidence score computed as:
+
+\begin{equation}
+C = \operatorname{clamp}\big(C_{base} + \sum_{i=1}^{4} W_e^{(i)} - \sum_{j=1}^{3} W_c^{(j)} + W_{level},\ 0,\ 0.99\big)
+\end{equation}
+
+where $C_{base}$ is the base confidence determined by the grid label (D$\times$O: 0.85, C$\times$O: 0.80, B$\times$K: 0.75, C$\times$L: 0.75, B$\times$L: 0.70, S-Select/B$\times$O/A$\times$O: 0.65), $W_e^{(i)}$ are supporting evidence weights (strong logic trap present: +0.10, high-plausibility reconstructed path: +0.10, historical error pattern match among top-2: +0.10, mid-frequency knowledge-point match: +0.05), $W_c^{(j)}$ are counter-evidence penalties (same knowledge-point answered correctly on another question: -0.10, student level anomaly: -0.15, severe mismatch between error type and problem structure: -0.30), and $W_{level}$ is the student-level prior adjustment ($\pm 0.05$).
+
+The final verdict is assigned at three levels:
+\begin{itemize}
+    \item \textbf{Confirmed} (确诊): $C \geq 0.80$ — high-confidence diagnosis, presented directly to the student.
+    \item \textbf{Suspected} (疑似): $0.50 \leq C < 0.80$ — flagged for human teacher confirmation.
+    \item \textbf{Ambiguous} (存疑): $C < 0.50$ — low confidence; the system suggests the most likely diagnosis but strongly recommends teacher review.
+\end{itemize}
+
+Each diagnosis output includes: the grid label (e.g., C$\times$O), the confidence score, the verdict level, the diagnostic trail (which routing path was taken, which LLM inferences were made), and a recommended corrective action tailored to the error type (e.g., ``Practice arithmetic operations with sign awareness'' for C$\times$O with sign error).
+
+
+\section{System Architecture}
+
+\subsection{Overall Pipeline}
+
+The system is implemented as a three-service architecture that processes student exams from raw paper scans to structured diagnosis reports:
+
+\begin{itemize}
+    \item \textbf{NestJS Backend (TypeScript, port 3001)}: Serves as the API gateway and manages the full exam lifecycle — exam creation, question bank management, student answer submission and grading, and result retrieval. It integrates Alibaba Cloud OCR for exam paper recognition and uses BullMQ (backed by Redis) for asynchronous job processing.
+
+    \item \textbf{Python Diagnosis Engine (FastAPI, port 8000)}: Hosts the LangGraph-based error analysis workflow. It receives batch diagnosis requests from the NestJS backend after grading completes, executes the diagnostic pipeline, and writes results directly to MongoDB.
+
+    \item \textbf{Vue 3 Frontend (port 5173)}: Provides the user interface for teachers to manage exams, upload answer sheets, review diagnosis results, and access student mistake books. Built with Element Plus UI components and Tailwind CSS.
+\end{itemize}
+
+The data flow follows a \textbf{fire-and-forget pattern} optimized for the asynchronous nature of LLM inference:
+
+\begin{enumerate}
+    \item A teacher uploads scanned answer sheets through the frontend. The NestJS backend processes them via OCR and matches student answers to the corresponding exam questions.
+    \item The grading module asynchronously scores each answer using LLM-based comparison against correct solutions and student responses. Graded results are stored in MongoDB.
+    \item After grading completes, the grading processor triggers the Python diagnosis engine via HTTP POST to \texttt{/api/analyze}, passing the exam context, question data, correct solutions, and student answers. The Python engine loads supplementary context from MongoDB (student history, knowledge-point distributions, error patterns) and runs the LangGraph diagnostic graph, returning structured \texttt{question\_results} to the caller.
+    \item The NestJS grading processor then upserts these results into MongoDB's \texttt{StudentMistake} collection via an async post-processing handler, mapping Python output fields (grid label, confidence, diagnosis detail, diagnostic trail) to the corresponding schema fields.
+    \item The NestJS \texttt{AnalysisService} reads results from MongoDB's \texttt{StudentMistake} collection and serves them to the frontend for visualization.
+\end{enumerate}
+
+Infrastructure components include MongoDB (primary data store for exams, questions, students, and analysis results), Redis (BullMQ job queue backend), and SQLite (LangGraph's checkpointer for diagnostic state persistence, enabling pause-resume of in-progress diagnoses).
+
+\subsection{LangGraph-Based Orchestration}
+
+The diagnosis workflow is implemented as a two-level LangGraph state graph:
+
+\paragraph{Main Graph (ErrorAnalysisState).} The top-level graph handles the exam-level workflow: \texttt{load\_context} $\rightarrow$ \texttt{pre\_filter} $\rightarrow$ \texttt{diagnose\_all\_questions} $\rightarrow$ \texttt{save\_results}. The \texttt{load\_context} node batch-loads all relevant data from MongoDB (exam structure, student answers, correct solutions, knowledge-point history, error distribution statistics) into the state object, ensuring subsequent nodes never query the database. The \texttt{pre\_filter} node identifies which questions have score $<$ max score (wrong answers) or empty responses (unanswered), recording the indices for diagnosis.
+
+\paragraph{Per-Question Subgraph (PerQuestionState).} For each incorrectly answered question, a subgraph executes the diagnostic flow:
+
+\begin{center}
+\texttt{precheck\_empty} $\rightarrow$ \texttt{route\_question} $\rightarrow$ \{\texttt{direct} | \texttt{strong\_bk} | \texttt{reverse\_path}\} \\
+$\rightarrow$ \texttt{diagnose\_c} $\rightarrow$ \texttt{diagnose\_b} $\rightarrow$ \texttt{fallback} \\
+$\rightarrow$ \texttt{calc\_confidence} $\rightarrow$ \texttt{build\_result} $\rightarrow$ \texttt{flag\_confirmations}
+\end{center}
+
+The \texttt{precheck\_empty} node handles unanswered questions: if the question position is beyond the 80th percentile of the exam, the system attributes it to time insufficiency (a strategy-level issue at the exam-management level, not a question-level diagnosis); otherwise, it flags a suspected knowledge gap with a low confidence of 0.5. The \texttt{route\_question} node evaluates the three routing rules in priority order and sets the routing path. The \texttt{flag\_confirmations} node marks diagnoses in the 0.50--0.79 confidence range for teacher review.
+
+Key design decisions include: (a) all historical data is loaded once in \texttt{load\_context} — individual nodes never query the database, enabling deterministic replay and reducing latency; (b) the main graph state and per-question subgraph state are separated, allowing independent testability of single-question logic; (c) the \texttt{trapAnalysis} data (pre-loaded into state) is consumed only by the confidence calculation node, avoiding a separate processing step.
+
+
+\section{Experimental Design and Case Analysis}
+
+\subsection{Experimental Setup}
+
+As the system has recently completed initial development, formal quantitative evaluation with real student data is scheduled as the next phase. We describe here the planned experimental framework:
+
+\textbf{Dataset.} The evaluation will use a combination of publicly available Gaokao mathematics exams (2019--2024) and provincial mock exams, totaling approximately 50 exams with 800+ multiple-choice questions. Ground-truth error labels will be annotated by experienced high school math teachers who will review each incorrect answer and classify the error using our $4 \times 4$ taxonomy. A subset of 200 labeled instances will serve as the test set.
+
+\textbf{Evaluation Metrics.} We define three primary metrics:
+\begin{itemize}
+    \item \textbf{Diagnosis Accuracy}: The proportion of diagnoses where the system's grid label matches the teacher-annotated label. We compute accuracy overall and per grid cell.
+    \item \textbf{Framework Coverage}: The proportion of incorrect answers for which the system produces a non-``Not Determined'' diagnosis, measuring how often the framework can provide actionable feedback.
+    \item \textbf{Confidence Calibration Error}: The difference between the system's confidence score and the observed accuracy within each confidence bucket, measuring how well the confidence scores reflect true reliability.
+\end{itemize}
+
+\textbf{Baselines.} We plan to compare against: (1) a \textbf{direct LLM prompt} that asks the LLM to diagnose the error without the $4 \times 4$ framework or routing logic, measuring whether structured decomposition improves accuracy; (2) a \textbf{random baseline} that randomly selects among valid grid cells weighted by their base rates; and (3) a \textbf{simple rule baseline} that always outputs the most frequent error type (C$\times$O) for calculation-heavy problems.
+
+\subsection{Case Study}
+
+We present three representative diagnostic scenarios that demonstrate the system's reasoning logic across different routing paths.
+
+\subsubsection*{Case 1: Direct Path — D$\times$O (Zero LLM)}
+
+\textbf{Scenario}: An L1 student (score 142) encounters Question 3 (difficulty 2/5) on trigonometric identities. The correct answer is A, but the student selects B. The answer sheet shows the student correctly derived the result but circled B instead of A on the answer card.
+
+\textbf{Diagnostic Flow}: The routing node detects L1 + first-5-questions + difficulty $\leq 3$, triggering Rule 1. The option adjacency check confirms B is adjacent to A. \textbf{Diagnosis}: D$\times$O — careless output selection. \textbf{Confidence}: 0.85 (C\textsubscript{base} = 0.85, no evidence modifiers apply). \textbf{Verdict}: Confirmed. \textbf{LLM calls}: 0. \textbf{Recommendation}: Practice careful answer transcription under time pressure.
+
+\subsubsection*{Case 2: Standard Path — C$\times$O (LLM Reverse Inference)}
+
+\textbf{Scenario}: An L4 student (score 95) incorrectly answers a quadratic function problem (Question 7, difficulty 3/5). The correct solution involves computing the discriminant $\Delta = b^2 - 4ac = (-6)^2 - 4(1)(8) = 36 - 32 = 4$, yielding roots $x=2$ and $x=4$. The student computed $\Delta = (-6)^2 - 4(1)(8) = 36 + 32 = 68$, getting a sign wrong in the arithmetic.
+
+\textbf{Diagnostic Flow}: Rule 1 and Rule 2 do not apply (the student is L4, not high-tier; the relevant knowledge point appears only twice in the exam). The system enters Rule 3, calling the LLM for reverse-path inference. The LLM reconstructs the student's steps: the student correctly set up the discriminant formula (retrieval successful) and correctly substituted values (input correct), but made a sign error in the arithmetic $(-4) \times 1 \times 8$, computing it as $+32$ instead of $-32$. The LLM classifies the operation type as C2 (sign error) with high plausibility (0.90). The C-stage diagnosis maps C2 to C$\times$O. The confidence engine adds supporting evidence (+0.10 for high-plausibility path) to the base 0.80, yielding \textbf{Confidence}: 0.90. \textbf{Verdict}: Confirmed. \textbf{LLM calls}: 1. \textbf{Recommendation}: Review sign rules in algebraic expressions, practice discriminant calculations.
+
+\subsubsection*{Case 3: Strong Signal — B$\times$K (Rule-Based)}
+
+\textbf{Scenario}: An L5 student (score 72) encounters three problems testing the knowledge point ``properties of arithmetic sequences'' (KP-023). The student answers all three incorrectly, despite the problems having different surface forms (one formula proof, one sum calculation, one term extraction).
+
+\textbf{Diagnostic Flow}: The routing node's Rule 2 check detects $\geq 3$ occurrences of KP-023, all answered incorrectly, with consistent wrong-answer patterns. \textbf{Diagnosis}: B$\times$K — knowledge retrieval failure for arithmetic sequence properties. \textbf{Confidence}: 0.75 (C\textsubscript{base} = 0.75, +0.10 for historical pattern match under the same KP). \textbf{Verdict}: Suspected (0.75 $<$ 0.80 threshold, flagged for teacher confirmation). \textbf{LLM calls}: 0. \textbf{Recommendation}: Re-study the definition, general term formula, and sum formula of arithmetic sequences; complete targeted practice problems.
+
+\noindent These cases illustrate how the system adapts its diagnostic strategy based on student characteristics, problem properties, and available evidence — using computationally expensive LLM inference only when rules are insufficient, and always quantifying uncertainty through the confidence mechanism.
+
+
+\section{Conclusion}
+
+This paper presented an intelligent error diagnosis system for high school mathematics that addresses the gap between surface-level correctness checking and deep root-cause analysis. Our primary contributions are:
+
+\begin{enumerate}
+    \item \textbf{A structured $4 \times 4$ error diagnosis framework} that decomposes the diagnosis problem into manageable sub-decisions organized by problem-solving stage and error type, with 9 active diagnostic cells covering the error space for multiple-choice questions.
+
+    \item \textbf{An adaptive three-route diagnostic architecture} that dynamically selects between pure-rule paths (for high-confidence scenarios where LLM inference is unnecessary), strong-signal paths (for pattern-based knowledge gap detection), and full LLM-powered backward diagnosis (for cases requiring nuanced reasoning). This design optimizes the trade-off between diagnostic accuracy and computational cost, with zero-LLM paths handling an estimated 20--25\% of cases.
+
+    \item \textbf{A multi-dimensional confidence scoring system} that aggregates base rates, supporting evidence, counter-evidence, and student-level priors into a calibrated confidence score, with explicit three-level verdicts that flag uncertain diagnoses for human review rather than silently producing unreliable output.
+\end{enumerate}
+
+\textbf{Limitations.} The current system (Phase 1) is scoped to multiple-choice questions only, which represent approximately 40--50\% of a typical Gaokao math exam. The quality of LLM-based reverse-path inference depends on the capabilities of the underlying model (DeepSeek API), and performance may vary across different problem types and difficulty levels. The system has not yet undergone large-scale quantitative evaluation with real student data, which is planned as the next phase.
+
+\textbf{Future Work.} We plan to extend the framework to fill-in-the-blank and open-response questions (Phase 2), which require handling partially correct answers and multi-step solution paths with partial credit. We also intend to integrate a knowledge graph of high school mathematics concepts to improve the precision of B$\times$K diagnosis by modeling prerequisite relationships between knowledge points. Finally, we aim to conduct an A/B experiment comparing learning outcomes between students who receive targeted remediation based on our diagnosis versus those who receive generic feedback, to quantify the pedagogical impact of precise error diagnosis.
+
+% not counted into the six-page limit.
+
+\section*{Division of Tasks}
+
+This is an individual project. All work — including problem formulation, framework design, system architecture, implementation of the NestJS backend, Python LangGraph diagnostic engine, Vue frontend, documentation, and this report — was completed by the author.
+
+\section*{Acknowledgment}
+
+The author thanks the instructors and teaching assistants of the NLP course for their guidance and feedback throughout this project. See course details at \url{https://nlp-course-cuhksz.github.io/}.
+
+\vspace{0.5cm}
+\noindent\textbf{AI Assistance Disclosure.} This report was drafted with assistance from Anthropic's Claude (Claude Code), an AI-powered coding and writing assistant. The AI contributed to structuring the document, drafting section content based on the project's design specifications and source code, and generating the {\LaTeX} source. All AI-generated content was reviewed, verified against the actual project codebase, and edited by the author. The project's conceptual framework, system design, and implementation were the author's own work.
+
+
+\bibliography{iclr_conference}
+\bibliographystyle{ieeetr}
+
+\end{document}

@@ -1,0 +1,85 @@
+%%%%% NEW MATH DEFINITIONS %%%%%
+
+% Mark sections of captions for referring to divisions of figures
+\newcommand{\figleft}{{\em (Left)}}
+\newcommand{\figcenter}{{\em (Center)}}
+\newcommand{\figright}{{\em (Right)}}
+\newcommand{\figtop}{{\em (Top)}}
+\newcommand{\figbottom}{{\em (Bottom)}}
+\newcommand{\captiona}{{\em (a)}}
+\newcommand{\captionb}{{\em (b)}}
+\newcommand{\captionc}{{\em (c)}}
+\newcommand{\captiond}{{\em (d)}}
+
+% Highlight a newly defined term
+\newcommand{\newterm}[1]{{\bf #1}}
+
+
+% Figure reference, lower-case.
+\def\figref#1{figure~\ref{#1}}
+% Figure reference, capital.
+\def\Figref#1{Figure~\ref{#1}}
+% Table reference, lower-case.
+\def\tabref#1{table~\ref{#1}}
+% Table reference, capital.
+\def\Tabref#1{Table~\ref{#1}}
+% Section reference, lower-case.
+\def\secref#1{section~\ref{#1}}
+% Equation reference, lower-case.
+\def\eqref#1{equation~\ref{#1}}
+
+
+% Get args in math mode
+\newcommand{\vect}[1]{\boldsymbol{#1}}
+\newcommand{\mat}[1]{\boldsymbol{#1}}
+
+% Element-wise
+\newcommand{\elewise}[1]{#1^{\circ}}
+
+% Real numbers
+\newcommand{\Real}{\mathbb{R}}
+
+% Complex numbers
+\newcommand{\Complex}{\mathbb{C}}
+
+% Integers
+\newcommand{\Integer}{\mathbb{Z}}
+
+% Expectation
+\newcommand{\E}{\mathbb{E}}
+
+% Variance
+\newcommand{\Var}{\mathrm{Var}}
+
+% Matrix diag
+\newcommand{\diag}{\mathrm{diag}}
+
+% Normal distribution
+\newcommand{\Normal}{\mathcal{N}}
+
+% Logistic sigmoid
+\newcommand{\sigmoid}{\sigma}
+
+% Softmax
+\newcommand{\softmax}{\mathrm{softmax}}
+
+% Set
+\newcommand{\Set}{\mathcal{S}}
+
+% Absolute value
+\newcommand{\abs}[1]{\left|#1\right|}
+
+% Norm
+\newcommand{\norm}[1]{\left|\left|#1\right|\right|}
+
+% Parentheses
+\newcommand{\parens}[1]{\left(#1\right)}
+
+% Brackets
+\newcommand{\brackets}[1]{\left[#1\right]}
+
+% Derivatives
+\newcommand{\deriv}[1]{\frac{\mathrm{d}}{\mathrm{d}#1}}
+
+% Partial derivatives
+\newcommand{\pderiv}[1]{\frac{\partial}{\partial#1}}

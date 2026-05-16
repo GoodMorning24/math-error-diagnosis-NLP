@@ -1,0 +1,11 @@
+node_modules
+dist
+.env
+.DS_Store
+*.log
+/test
+backend/scripts/推荐题目
+backend/debug-reports
+.claude/skills
+docs/昆明市二模试卷
+docs/26高考

@@ -1,0 +1,3706 @@
+<template>
+  <div class="exam-preview-container bg-gray-100 min-h-screen py-6 px-4">
+    <div
+      class="exam-preview-wrapper mx-auto flex gap-4"
+      v-if="examData"
+    >
+      <!-- Left: Exam Content -->
+      <div class="exam-content flex-1 bg-white shadow-xl rounded-lg p-8 min-w-0">
+        <div class="flex justify-between items-center mb-3 no-print">
+          <div class="flex items-center space-x-2">
+            <el-switch
+              v-model="showAnnotations"
+              active-text="AI批注"
+              inactive-text="仅试卷"
+              @change="toggleAnnotations"
+              size="small"
+            />
+          </div>
+          <div class="flex items-center space-x-2">
+            <el-button
+              type="info"
+              @click="openSummaryDialog"
+              :loading="loadingAllHistory"
+            >
+              <el-icon class="mr-1"><DocumentCopy /></el-icon>
+              AI 批注汇总
+            </el-button>
+            <el-button
+              type="success"
+              @click="saveChanges"
+              :loading="saving"
+              size="default"
+            >
+              <el-icon class="mr-1"><Checked /></el-icon> 保存试卷修改
+            </el-button>
+          </div>
+        </div>
+        <header class="text-center border-b border-gray-200 pb-6 mb-8">
+          <h1 class="text-2xl font-serif font-bold text-gray-900">
+            {{ examData.name }}
+          </h1>
+          <div
+            class="flex justify-center items-center space-x-6 mt-4 text-gray-600 text-sm"
+          >
+            <div class="flex items-center">
+              <span class="text-gray-400 mr-1">科目:</span>{{ examData.subject }}
+            </div>
+            <div class="flex items-center">
+              <span class="text-gray-400 mr-1">年级:</span>{{ examData.grade }}
+            </div>
+            <div class="flex items-center">
+              <span class="text-gray-400 mr-1">总分:</span
+              >{{ examData.totalScore }}分
+            </div>
+          </div>
+        </header>
+
+        <div
+          v-for="question in filteredQuestions"
+          :key="question.number"
+          class="question-item mb-8 pb-6 border-b border-gray-100 last:border-0"
+          :class="{ 'has-annotation': questionAnnotations[question.number]?.expanded }"
+          :id="`question-${question.number}`"
+        >
+          <div class="flex items-start gap-2">
+            <div class="flex-1 text-left min-w-0">
+              <div class="flex items-center mb-3 flex-wrap gap-2">
+                <span class="inline-block bg-indigo-600 text-white font-semibold rounded px-2 py-0.5 text-xs shadow-sm">
+                  {{ question.number }}
+                </span>
+                <span class="text-xs font-semibold text-indigo-500 uppercase tracking-wide bg-indigo-50 px-2 py-0.5 rounded">
+                  {{ getQuestionTypeLabel(question.type) }}
+                </span>
+                
+                <el-divider direction="vertical" />
+                
+                <div class="flex items-center gap-1 bg-orange-50 px-2 py-0.5 rounded" v-if="question.difficulty">
+                  <span class="text-[10px] text-orange-400 font-bold uppercase">难度</span>
+                  <el-rate v-model="question.difficulty" disabled :max="5" size="small" />
+                </div>
+
+                <div class="flex flex-wrap gap-1" v-if="question.knowledgePoints?.length">
+                  <el-tag 
+                    v-for="kp in question.knowledgePoints" 
+                    :key="kp._id" 
+                    size="small" 
+                    type="info" 
+                    effect="plain"
+                    class="!text-[10px] !px-1.5"
+                  >
+                    {{ kp.name }}
+                  </el-tag>
+                </div>
+
+                <div class="flex items-center ml-auto gap-1">
+                  <el-input v-model.number="question.maxScore" type="number" size="small" style="width: 80px" class="score-input">
+                    <template #append>分</template>
+                  </el-input>
+                  <el-button
+                    type="warning"
+                    link
+                    size="small"
+                    @click="editQuestion(question)"
+                    title="编辑题目"
+                  >
+                    <el-icon><Edit /></el-icon>
+                  </el-button>
+                  <el-button
+                    type="primary"
+                    link
+                    size="small"
+                    @click="toggleQuestionAnnotation(question)"
+                    :class="{ 'active-annotation': questionAnnotations[question.number]?.expanded }"
+                    class="annotation-btn"
+                  >
+                    <el-icon><Monitor /></el-icon>
+                    <div
+                      v-if="getQuestionHistoryCount(question.number) > 0"
+                      class="ml-1.5 flex items-center gap-1"
+                    >
+                      <span
+                        class="inline-flex items-center justify-center px-1.5 py-0.5 rounded-full text-[10px] font-bold min-w-[18px]"
+                        :class="questionAnnotations[question.number]?.expanded ? 'bg-indigo-100 text-indigo-700' : 'bg-gray-100 text-gray-600'"
+                      >
+                        {{ getQuestionHistoryCount(question.number) }}
+                      </span>
+                      <span
+                        v-if="question.standardAnswer"
+                        class="inline-flex items-center justify-center px-1.5 py-0.5 rounded-full text-[10px] font-bold min-w-[22px]"
+                        :class="getCorrectnessBadgeClass(question.number)"
+                      >
+                        {{ getCorrectnessRate(question.number) }}%
+                      </span>
+                    </div>
+                  </el-button>
+                  <el-button
+                    type="primary"
+                    link
+                    size="small"
+                    @click="refreshAIResult(question)"
+                    :loading="questionAnnotations[question.number]?.loading"
+                  >
+                    <el-icon><Refresh /></el-icon>
+                  </el-button>
+                  <el-tooltip content="智能体解题" placement="top">
+                    <el-button
+                        type="success"
+                        link
+                        size="small"
+                        @click="openAgentDialog(question)"
+                    >
+                        <el-icon><ChatDotRound /></el-icon>
+                    </el-button>
+                  </el-tooltip>
+                  <el-tooltip content="同步到题库" placement="top">
+                    <el-button
+                        type="info"
+                        link
+                        size="small"
+                        @click="syncToBank(question)"
+                    >
+                        <el-icon><FolderChecked /></el-icon>
+                    </el-button>
+                  </el-tooltip>
+                </div>
+              </div>
+
+              <div
+                class="question-content text-base text-gray-800 leading-relaxed max-w-full overflow-hidden"
+              >
+                <div v-if="question.imageUrl" class="mb-4">
+                  <div
+                    class="text-[10px] font-semibold text-gray-400 uppercase mb-1.5 flex items-center tracking-tight"
+                  >
+                    <el-icon class="mr-0.5 text-xs"><Picture /></el-icon> 扫描原图
+                  </div>
+                  <el-image
+                    :src="question.imageUrl"
+                    :preview-src-list="[question.imageUrl]"
+                    class="max-w-full rounded border border-gray-200 cursor-zoom-in hover:shadow-md transition-all max-h-[300px]"
+                    fit="contain"
+                  />
+                </div>
+                <div
+                  class="whitespace-pre-wrap break-words max-w-full overflow-hidden"
+                >
+                  <MathRenderer :formula="question.content" />
+                </div>
+              </div>
+
+              <div
+                v-if="question.standardAnswer !== undefined"
+                class="mt-4 p-3 bg-emerald-50 rounded border border-emerald-200 max-w-full group"
+              >
+                <div class="flex justify-between items-center mb-1">
+                  <div
+                    class="text-xs font-semibold text-emerald-700 uppercase flex items-center tracking-wide"
+                  >
+                    <el-icon class="mr-1 text-xs"><CircleCheck /></el-icon> 标准答案
+                  </div>
+                  <el-button
+                    type="primary"
+                    link
+                    size="small"
+                    @click="editStandardAnswer(question)"
+                    class="opacity-0 group-hover:opacity-100 transition-opacity"
+                  >
+                    <el-icon class="text-sm"><Edit /></el-icon>
+                  </el-button>
+                </div>
+                <div class="text-emerald-900 text-sm break-words">
+                  <MathRenderer :formula="question.standardAnswer" inline />
+                </div>
+              </div>
+              <div v-else class="mt-3">
+                <el-button
+                  type="success"
+                  plain
+                  size="small"
+                  @click="editStandardAnswer(question)"
+                >
+                  <el-icon class="mr-1 text-sm"><Plus /></el-icon> 添加标准答案
+                </el-button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Annotation Panel -->
+      <div
+        v-if="showAnnotations"
+        class="annotation-panel w-[380px] bg-white shadow-lg rounded-lg sticky top-6 h-fit max-h-[calc(100vh-3rem)] overflow-hidden flex flex-col"
+        :class="{ 'panel-empty': !currentAnnotationQuestion }"
+      >
+        <!-- Navigator Section -->
+        <div class="p-4 border-b border-gray-100 bg-gray-50/50 flex-shrink-0">
+          <div class="flex items-center justify-between mb-3">
+            <h4 class="text-xs font-bold text-gray-500 uppercase tracking-wider flex items-center">
+              <el-icon class="mr-1"><Grid /></el-icon> 题目导航
+            </h4>
+            <div class="flex gap-2 text-[10px]">
+              <div class="flex items-center gap-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                <span class="text-gray-400">有标准答案</span>
+              </div>
+              <div class="flex items-center gap-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-gray-300"></span>
+                <span class="text-gray-400">无标准答案</span>
+              </div>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-1.5 max-h-[120px] overflow-y-auto pr-1">
+            <div
+              v-for="q in examData.questions"
+              :key="q.number"
+              @click="toggleQuestionAnnotation(q)"
+              class="w-7 h-7 flex items-center justify-center rounded border text-[10px] font-bold cursor-pointer transition-all duration-200"
+              :class="getQuestionNavClass(q)"
+              :title="`第 ${q.number} 题`"
+            >
+              {{ q.number }}
+            </div>
+          </div>
+        </div>
+
+        <div v-if="currentAnnotationQuestion" class="panel-content flex flex-col h-full overflow-hidden">
+          <!-- Panel Header -->
+          <div class="panel-header bg-white border-b border-gray-200 px-4 py-3 z-10 flex-shrink-0">
+            <div class="flex justify-between items-center mb-2">
+              <div class="min-w-0 flex-1">
+                <h3 class="text-base font-bold text-gray-900 truncate">AI 批注</h3>
+                <p class="text-xs text-gray-500">第 {{ currentAnnotationQuestion.number }} 题</p>
+              </div>
+              <el-button
+                circle
+                size="small"
+                @click="closeAnnotationPanel"
+                class="ml-2 flex-shrink-0"
+              >
+                <el-icon><Close /></el-icon>
+              </el-button>
+            </div>
+            <el-tabs v-model="annotationActiveTab" class="compact-tabs">
+              <el-tab-pane label="AI 解答" name="answer" />
+              <el-tab-pane label="历史" name="history" />
+            </el-tabs>
+          </div>
+
+          <!-- Panel Body -->
+          <div class="panel-body flex-1 overflow-y-auto">
+            <!-- Answer Tab -->
+            <div v-if="annotationActiveTab === 'answer'" class="p-3 space-y-3">
+              <div v-if="questionAnnotations[currentAnnotationQuestion.number]?.loading" class="py-8 flex flex-col items-center">
+                <el-skeleton :rows="3" animated />
+                <div class="mt-3 text-gray-400 animate-pulse text-xs">AI 正在思考中...</div>
+              </div>
+
+              <div
+                v-else-if="questionAnnotations[currentAnnotationQuestion?.number]?.results?.length"
+                class="space-y-3"
+              >
+                <div
+                  v-for="res in questionAnnotations[currentAnnotationQuestion?.number].results"
+                  :key="res.provider"
+                  class="annotation-card rounded-lg border overflow-hidden group"
+                  :class="res.success ? 'border-indigo-100' : 'border-red-100'"
+                >
+                  <div
+                    class="px-3 py-2 flex justify-between items-center gap-2"
+                    :class="res.success ? 'bg-indigo-50' : 'bg-red-50'"
+                  >
+                    <div class="flex items-center min-w-0">
+                      <h4
+                        class="font-semibold text-xs flex items-center mr-2"
+                        :class="res.success ? 'text-indigo-900' : 'text-red-900'"
+                      >
+                        <el-icon class="mr-0.5 text-xs"><Monitor /></el-icon>
+                        {{ getProviderName(res.provider) }}
+                      </h4>
+                    </div>
+                    <div class="flex items-center gap-1 flex-shrink-0">
+                      <!-- Retry button - visible on hover for failed results -->
+                      <el-button
+                        v-if="!res.success || questionAnnotations[currentAnnotationQuestion?.number]?.retryingProviders?.includes(res.provider)"
+                        type="primary"
+                        link
+                        size="small"
+                        :loading="questionAnnotations[currentAnnotationQuestion?.number]?.retryingProviders?.includes(res.provider)"
+                        @click="retrySingleProvider(res)"
+                        title="重新生成"
+                        class="text-xs"
+                      >
+                        <el-icon><RefreshRight /></el-icon>
+                      </el-button>
+                      <!-- Delete button (visible on hover) -->
+                      <div class="opacity-0 group-hover:opacity-100 transition-opacity">
+                        <el-button
+                          type="danger"
+                          link
+                          size="small"
+                          @click="deleteAISolution(res)"
+                          title="删除此解答"
+                        >
+                          <el-icon><Delete /></el-icon>
+                        </el-button>
+                      </div>
+                      <el-button
+                        v-if="res.success"
+                        type="success"
+                        size="small"
+                        plain
+                        @click="applyAIAnswer(currentAnnotationQuestion, res.answer)"
+                        class="text-xs"
+                      >
+                        设为标准
+                      </el-button>
+                      <el-tag
+                        v-if="res.success && currentAnnotationQuestion?.standardAnswer"
+                        :type="checkIfCorrect(res, currentAnnotationQuestion) ? 'success' : 'warning'"
+                        size="small"
+                      >
+                        {{ checkIfCorrect(res, currentAnnotationQuestion) ? "一致" : "不一致" }}
+                      </el-tag>
+                    </div>
+                  </div>
+
+                  <div class="p-3 bg-white">
+                    <template v-if="res.success">
+                      <!-- Collapsible Reasoning -->
+                      <div class="mb-2">
+                        <div
+                          class="flex items-center gap-1 text-xs text-gray-500 cursor-pointer hover:text-gray-700 mb-2"
+                          @click="toggleReasoningExpand(res.provider)"
+                        >
+                          <el-icon class="text-xs" :class="{ 'rotate-90': expandedReasoning[res.provider] }">
+                            <ArrowRight />
+                          </el-icon>
+                          <span class="font-medium">解析过程</span>
+                        </div>
+                        <div
+                          v-show="expandedReasoning[res.provider]"
+                          class="text-xs text-gray-600 leading-relaxed text-left break-words max-h-[300px] overflow-y-auto bg-gray-50 rounded p-2"
+                        >
+                          <MarkdownRenderer :content="res.reasoning" />
+                          <div v-if="res.isStreaming" class="mt-2 flex items-center gap-2 text-indigo-500 animate-pulse">
+                             <el-icon class="is-loading"><Refresh /></el-icon>
+                             <span>正在生成中...</span>
+                          </div>
+                        </div>
+                      </div>
+                      <!-- Answer - Always Visible -->
+                      <div class="flex items-baseline gap-2 bg-indigo-50 rounded p-2 border border-indigo-100">
+                        <span class="text-xs font-semibold text-indigo-900 flex-shrink-0">答案:</span>
+                        <span class="text-sm font-bold text-indigo-700 break-words">
+                          <MathRenderer :formula="res.answer || (res.isStreaming ? '生成中...' : '见解析')" inline />
+                        </span>
+                      </div>
+                    </template>
+                    <template v-else>
+                      <div class="text-xs text-red-600">{{ res.error }}</div>
+                    </template>
+                  </div>
+                </div>
+
+                <!-- Standard Answer Reference -->
+                <div
+                  v-if="currentAnnotationQuestion?.standardAnswer"
+                  class="bg-emerald-50 p-2.5 rounded-lg border border-emerald-200"
+                >
+                  <h4 class="text-xs font-bold text-emerald-900 mb-1 flex items-center">
+                    <el-icon class="mr-1 text-xs"><CircleCheck /></el-icon> 标准答案
+                  </h4>
+                  <div class="text-sm font-semibold text-emerald-700 break-words">
+                    <MathRenderer :formula="currentAnnotationQuestion.standardAnswer" inline />
+                  </div>
+                </div>
+
+                <!-- Add More Models Section -->
+                <div class="border-t pt-3 mt-3">
+                  <div v-if="!showAddModel">
+                    <el-button
+                      size="small"
+                      type="primary"
+                      plain
+                      class="w-full"
+                      @click="showAddModel = true"
+                      :loading="questionAnnotations[currentAnnotationQuestion.number]?.singleModelLoading"
+                    >
+                      <el-icon class="mr-1"><Plus /></el-icon>
+                      添加其他模型解答
+                    </el-button>
+                  </div>
+                  
+                  <div v-else class="bg-gray-50 p-3 rounded border border-gray-200" @click.stop>
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-xs font-bold text-gray-700">选择模型</span>
+                        <el-button link size="small" @click="showAddModel = false">
+                            <el-icon><Close /></el-icon>
+                        </el-button>
+                    </div>
+                    <el-select
+                      v-model="selectedSingleModel"
+                      placeholder="请选择模型"
+                      size="small"
+                      class="w-full mb-2"
+                    >
+                      <el-option
+                        v-for="model in availableAIModels"
+                        :key="model.provider"
+                        :label="model.name"
+                        :value="model.provider"
+                      />
+                    </el-select>
+                    <el-button
+                      type="primary"
+                      size="small"
+                      class="w-full"
+                      @click="solveWithSingleModel(currentAnnotationQuestion)"
+                      :disabled="!selectedSingleModel"
+                    >
+                      生成解答
+                    </el-button>
+                  </div>
+                </div>
+              </div>
+
+              <div v-else class="py-6 text-center text-gray-400">
+                <el-icon class="text-3xl mb-2"><Monitor /></el-icon>
+                <p class="text-xs">暂无 AI 解答</p>
+
+                <!-- Model Selection for Single Answer -->
+                <div class="mt-3 flex items-center justify-center gap-2">
+                  <el-select
+                    v-model="selectedSingleModel"
+                    placeholder="选择模型"
+                    size="small"
+                    style="width: 140px"
+                  >
+                    <el-option
+                      v-for="model in availableAIModels"
+                      :key="model.provider"
+                      :label="model.name"
+                      :value="model.provider"
+                    />
+                  </el-select>
+                  <el-button
+                    type="primary"
+                    size="small"
+                    @click="solveWithSingleModel(currentAnnotationQuestion)"
+                    :disabled="!selectedSingleModel"
+                    :loading="questionAnnotations[currentAnnotationQuestion.number]?.singleModelLoading"
+                  >
+                    生成解答
+                  </el-button>
+                </div>
+
+                <div class="mt-2">
+                  <el-button
+                    type="info"
+                    size="small"
+                    plain
+                    @click="refreshAIResult(currentAnnotationQuestion)"
+                    link
+                  >
+                    使用所有模型
+                  </el-button>
+                </div>
+              </div>
+            </div>
+
+            <!-- History Tab -->
+            <div v-if="annotationActiveTab === 'history'" class="p-3">
+              <div v-loading="questionAnnotations[currentAnnotationQuestion.number]?.loadingHistory" class="space-y-3">
+     
+
+                <!-- Correctness Rate -->
+                <div
+                  v-if="currentAnnotationQuestion?.standardAnswer"
+                  class="bg-blue-50 p-3 rounded-lg border border-blue-200"
+                >
+                  <div class="flex items-center justify-between mb-2">
+                    <h4 class="text-xs font-bold text-blue-900">正确率统计</h4>
+                    <span
+                      class="text-lg font-bold"
+                      :class="getCorrectnessRate(currentAnnotationQuestion.number) >= 80 ? 'text-emerald-600' : getCorrectnessRate(currentAnnotationQuestion.number) >= 50 ? 'text-amber-600' : 'text-red-600'"
+                    >
+                      {{ getCorrectnessRate(currentAnnotationQuestion.number) }}%
+                    </span>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2 text-xs">
+                    <div class="flex items-center gap-1">
+                      <el-icon class="text-emerald-500"><CircleCheck /></el-icon>
+                      <span class="text-gray-600">正确:</span>
+                      <span class="font-semibold text-emerald-700">{{ getCorrectnessCount(currentAnnotationQuestion.number) }}</span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                      <el-icon class="text-red-500"><Close /></el-icon>
+                      <span class="text-gray-600">错误:</span>
+                      <span class="font-semibold text-red-700">{{ getIncorrectnessCount(currentAnnotationQuestion.number) }}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Answer Statistics -->
+                <div
+                  v-if="getAnswerStatistics(currentAnnotationQuestion.number).length > 0"
+                  class="bg-purple-50 p-3 rounded-lg border border-purple-200"
+                >
+                  <h4 class="text-xs font-bold text-purple-900 mb-2">答案分布</h4>
+                  <div class="space-y-1.5">
+                    <div
+                      v-for="stat in getAnswerStatistics(currentAnnotationQuestion.number)"
+                      :key="stat.answer"
+                      class="flex items-center justify-between"
+                    >
+                      <div class="flex items-center gap-2 flex-1 min-w-0">
+                        <span
+                          class="px-1.5 py-0.5 rounded text-xs font-medium"
+                          :class="stat.isCorrect ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-700'"
+                        >
+                          {{ stat.answer || '(空)' }}
+                        </span>
+                        <div class="flex-1 h-2 bg-gray-200 rounded-full overflow-hidden">
+                          <div
+                            class="h-full transition-all"
+                            :class="stat.isCorrect ? 'bg-emerald-500' : 'bg-gray-400'"
+                            :style="{ width: `${stat.percentage}%` }"
+                          ></div>
+                        </div>
+                      </div>
+                      <div class="flex items-center gap-2 ml-2 flex-shrink-0">
+                        <span class="text-xs font-semibold text-gray-700">{{ stat.count }}</span>
+                        <span class="text-xs text-gray-500">{{ stat.percentage }}%</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Model Statistics -->
+                <div
+                  v-if="getModelStatistics(currentAnnotationQuestion.number).length > 0"
+                  class="bg-amber-50 p-3 rounded-lg border border-amber-200"
+                >
+                  <h4 class="text-xs font-bold text-amber-900 mb-2">模型回答统计</h4>
+                  <div class="space-y-1.5">
+                    <div
+                      v-for="stat in getModelStatistics(currentAnnotationQuestion.number)"
+                      :key="stat.provider"
+                      class="flex items-center justify-between text-xs"
+                    >
+                      <div class="flex items-center gap-2 flex-1 min-w-0">
+                        <span class="font-medium text-gray-700 truncate">{{ stat.provider }}</span>
+                        <div class="flex-1 h-2 bg-gray-200 rounded-full overflow-hidden">
+                          <div
+                            class="h-full bg-amber-500 transition-all"
+                            :style="{ width: `${stat.percentage}%` }"
+                          ></div>
+                        </div>
+                      </div>
+                      <div class="flex items-center gap-2 ml-2 flex-shrink-0">
+                        <el-tag
+                          :type="stat.correctnessRate >= 80 ? 'success' : stat.correctnessRate >= 50 ? 'warning' : 'danger'"
+                          size="small"
+                        >
+                          {{ stat.correctnessRate }}%
+                        </el-tag>
+                        <span class="text-gray-500">{{ stat.count }}次</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- History List -->
+                <div>
+                  <h4 class="text-xs font-bold mb-2 text-gray-700">历史记录</h4>
+                  <div class="space-y-2 max-h-[300px] overflow-y-auto">
+                    <div
+                      v-for="h in questionAnnotations[currentAnnotationQuestion.number]?.historyList"
+                      :key="h._id"
+                      class="bg-gray-50 p-2.5 rounded border text-xs relative group"
+                    >
+                      <div class="flex justify-between items-center mb-1">
+                        <span class="font-semibold text-gray-700 uppercase">
+                          {{ getProviderName(h.provider) }}
+                        </span>
+                        <div class="flex items-center gap-1">
+                          <el-tag
+                            :type="h.success ? 'success' : 'danger'"
+                            size="small"
+                          >
+                            {{ h.success ? "成功" : "失败" }}
+                          </el-tag>
+                          <!-- Action buttons (visible on hover) -->
+                          <div class="opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
+                            <el-button
+                              type="primary"
+                              link
+                              size="small"
+                              @click="editHistoryItem(h)"
+                              title="编辑"
+                            >
+                              <el-icon><Edit /></el-icon>
+                            </el-button>
+                            <el-button
+                              type="danger"
+                              link
+                              size="small"
+                              @click="deleteHistoryItem(h)"
+                              title="删除"
+                            >
+                              <el-icon><Delete /></el-icon>
+                            </el-button>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="text-xs text-gray-400 mb-1">
+                        {{ formatDate(h.createdAt) }}
+                      </div>
+                      <div class="text-xs text-gray-600 truncate mb-1" v-if="h.answer">
+                        答案: {{ h.answer }}
+                      </div>
+                      <el-button
+                        type="primary"
+                        link
+                        size="small"
+                        @click="viewHistoryItem(h)"
+                        class="text-xs"
+                      >
+                        查看详情
+                      </el-button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div v-else class="empty-state flex flex-col items-center justify-center h-48 text-gray-400">
+          <el-icon class="text-4xl mb-2"><Monitor /></el-icon>
+          <p class="text-xs">点击题目旁的 AI 图标查看解答</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Edit Standard Answer Dialog -->
+    <el-dialog v-model="editAnswerDialog" title="编辑标准答案" width="500px">
+      <el-form label-position="top">
+        <el-form-item :label="`第 ${currentQuestion?.number} 题 标准答案`">
+          <el-input
+            v-model="tempAnswer"
+            type="textarea"
+            :rows="4"
+            placeholder="支持 LaTeX 公式，例如 $x^2$"
+          />
+        </el-form-item>
+        <div class="flex justify-end space-x-2">
+          <el-button @click="editAnswerDialog = false">取消</el-button>
+          <el-button type="primary" @click="saveStandardAnswer">确定</el-button>
+        </div>
+      </el-form>
+    </el-dialog>
+
+    <!-- Edit Question Dialog -->
+    <el-dialog v-model="editQuestionDialog" title="编辑题目" width="1000px" destroy-on-close>
+      <div v-if="editingQuestion" class="flex gap-6">
+        <!-- Left: Form -->
+        <div class="flex-1">
+          <el-form label-position="top" label-width="100px">
+            <el-row :gutter="20">
+              <el-col :span="8">
+                <el-form-item label="题号">
+                  <el-input-number v-model="editingQuestion.number" :min="1" controls-position="right" style="width: 100%" />
+                </el-form-item>
+              </el-col>
+              <el-col :span="8">
+                <el-form-item label="题型">
+                  <el-select v-model="editingQuestion.type" style="width: 100%">
+                    <el-option label="单选题" value="choice" />
+                    <el-option label="多选题" value="multiple_choice" />
+                    <el-option label="填空题" value="fill" />
+                    <el-option label="解答题" value="essay" />
+                    <el-option label="计算题" value="calculation" />
+                  </el-select>
+                </el-form-item>
+              </el-col>
+              <el-col :span="8">
+                <el-form-item label="分值">
+                  <el-input-number v-model="editingQuestion.maxScore" :min="0" controls-position="right" style="width: 100%" />
+                </el-form-item>
+              </el-col>
+            </el-row>
+
+            <el-form-item label="题目内容">
+              <el-input
+                v-model="editingQuestion.content"
+                type="textarea"
+                :rows="4"
+                placeholder="支持 LaTeX 公式，例如 $x^2$ 或 $$\frac{a}{b}$$"
+              />
+            </el-form-item>
+
+            <el-form-item label="标准答案">
+              <el-input
+                v-model="editingQuestion.standardAnswer"
+                type="textarea"
+                :rows="2"
+                placeholder="支持 LaTeX 公式"
+              />
+            </el-form-item>
+
+            <el-form-item label="备注">
+              <el-input
+                v-model="editingQuestion.remark"
+                type="textarea"
+                :rows="2"
+                placeholder="选填"
+              />
+            </el-form-item>
+          </el-form>
+        </div>
+
+        <!-- Right: Original Image -->
+        <div class="w-80 flex-shrink-0">
+          <div class="sticky top-4">
+            <div class="text-sm font-semibold text-gray-700 mb-2 flex items-center">
+              <el-icon class="mr-1"><Picture /></el-icon>
+              扫描原图
+            </div>
+            <div v-if="editingQuestion.imageUrl" class="bg-gray-50 rounded-lg border p-2">
+              <el-image
+                :src="editingQuestion.imageUrl"
+                :preview-src-list="[editingQuestion.imageUrl]"
+                fit="contain"
+                class="w-full rounded border border-gray-200"
+                style="max-height: 400px"
+                preview-teleported
+                :z-index="9999"
+              />
+            </div>
+            <div v-else class="bg-gray-100 rounded-lg border border-dashed p-8 text-center text-gray-400">
+              <el-icon class="text-4xl mb-2"><Picture /></el-icon>
+              <p class="text-sm">暂无原图</p>
+            </div>
+
+            <!-- LaTeX Preview -->
+            <div class="mt-4">
+              <div class="text-sm font-semibold text-gray-700 mb-2 flex items-center">
+                <el-icon class="mr-1"><View /></el-icon>
+                内容预览
+              </div>
+              <div class="bg-white rounded-lg border p-3 text-sm min-h-[60px]">
+                <MathRenderer v-if="editingQuestion.content" :formula="editingQuestion.content" />
+                <span v-else class="text-gray-400">题目内容将在此处预览</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <template #footer>
+        <span class="dialog-footer">
+          <el-button @click="editQuestionDialog = false">取消</el-button>
+          <el-button type="primary" @click="saveQuestionEdit" :loading="savingQuestion">
+            保存修改
+          </el-button>
+        </span>
+      </template>
+    </el-dialog>
+
+    <!-- History Detail Viewer -->
+    <el-dialog v-model="historyItemDialog" title="历史解答详情" width="700px">
+      <div v-if="selectedHistoryItem" class="space-y-4">
+        <div class="flex justify-between items-center text-gray-500 text-sm">
+          <span>模型: {{ getProviderName(selectedHistoryItem.provider) }}</span>
+          <span>时间: {{ formatDate(selectedHistoryItem.createdAt) }}</span>
+        </div>
+        <div
+          class="bg-gray-50 p-6 rounded leading-relaxed text-left border overflow-hidden"
+        >
+          <MarkdownRenderer :content="selectedHistoryItem.reasoning" />
+        </div>
+        <div
+          class="p-4 bg-indigo-50 rounded border border-indigo-100 flex items-center"
+        >
+          <strong class="mr-2 text-indigo-900">识别答案:</strong>
+          <span class="text-xl font-bold text-indigo-700 break-words">
+            <MathRenderer :formula="selectedHistoryItem.answer" inline />
+          </span>
+        </div>
+      </div>
+    </el-dialog>
+
+    <!-- AI Summary Dialog -->
+    <el-dialog
+      v-model="summaryDialogVisible"
+      title="AI 批注汇总"
+      width="1100px"
+      destroy-on-close
+      @opened="loadAllQuestionsHistory"
+    >
+      <div v-loading="loadingAllHistory" class="flex gap-4" style="min-height: 500px;">
+        <!-- Left: Question List -->
+        <div class="w-64 flex-shrink-0 border-r pr-4">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-sm font-semibold text-gray-700">题目列表</span>
+            <div class="flex gap-1">
+              <el-button
+                type="success"
+                size="small"
+                link
+                @click="processPendingOnly"
+                :loading="processingPending"
+                :disabled="summaryStats.pending === 0"
+                title="仅处理没有AI记录的新题目"
+              >
+                仅处理新题目
+              </el-button>
+              <el-button
+                type="primary"
+                size="small"
+                link
+                @click="refreshAllQuestions"
+                :loading="batchRefreshing"
+                title="批量刷新所有题目"
+              >
+                <el-icon><Refresh /></el-icon>
+              </el-button>
+            </div>
+          </div>
+          <div class="space-y-2 max-h-[75vh] overflow-y-auto">
+            <div
+              v-for="question in filteredQuestions"
+              :key="question.number"
+              @click="selectedSummaryQuestion = question.number"
+              :class="[
+                'question-list-item p-2 rounded cursor-pointer text-sm transition-all',
+                selectedSummaryQuestion === question.number ? 'bg-indigo-100 border-indigo-300' : 'hover:bg-gray-100 border-transparent'
+              ]"
+              class="border"
+            >
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-medium">第 {{ question.number }} 题</span>
+                <el-icon
+                  v-if="getQuestionHistoryCount(question.number) > 0"
+                  :color="getQuestionSummaryStatus(question.number) === 'success' ? '#67C23A' : getQuestionSummaryStatus(question.number) === 'partial' ? '#E6A23C' : '#909399'"
+                  :size="14"
+                >
+                  <component :is="getQuestionSummaryStatus(question.number) === 'success' ? 'CircleCheck' : getQuestionSummaryStatus(question.number) === 'partial' ? 'Warning' : 'Clock'" />
+                </el-icon>
+              </div>
+              <!-- Consistency Info -->
+              <div v-if="getQuestionHistoryCount(question.number) > 0" class="space-y-1 text-xs">
+                <div class="flex items-center justify-between text-gray-500">
+                  <span>调用: {{ getQuestionHistoryCount(question.number) }}次</span>
+                  <span v-if="getQuestionConsistencyInfo(question.number)" class="font-medium"
+                    :class="getQuestionConsistencyInfo(question.number)?.rate >= 80 ? 'text-emerald-600' : getQuestionConsistencyInfo(question.number)?.rate >= 50 ? 'text-amber-600' : 'text-red-600'">
+                    {{ getQuestionConsistencyInfo(question.number)?.rate }}%一致
+                  </span>
+                </div>
+                <div v-if="getQuestionConsistencyInfo(question.number)" class="flex items-center gap-1">
+                  <span class="text-gray-400">最多:</span>
+                  <span class="font-medium text-gray-700 truncate">{{ getQuestionConsistencyInfo(question.number)?.topAnswer || '-' }}</span>
+                  <span class="text-gray-400">({{ getQuestionConsistencyInfo(question.number)?.topCount || 0 }})</span>
+                </div>
+              </div>
+              <div v-else class="text-xs text-gray-400">
+                暂无AI记录
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: AI Results Detail -->
+        <div class="flex-1 min-w-0">
+          <!-- Tab Navigation (always visible when summary is open) -->
+          <div v-if="selectedSummaryQuestion !== null" class="mb-4">
+            <el-tabs v-model="summaryActiveTab">
+              <el-tab-pane label="AI批注详情" name="details" />
+              <el-tab-pane label="模型统计" name="statistics" />
+            </el-tabs>
+          </div>
+
+          <!-- Details Tab Content -->
+          <div v-if="selectedSummaryQuestion !== null && summaryActiveTab === 'details'" class="h-full flex flex-col">
+            <!-- Question Header -->
+            <div class="mb-4 pb-3 border-b">
+              <div class="flex items-start justify-between mb-2">
+                <h3 class="text-base font-bold text-gray-900">第 {{ selectedSummaryQuestion }} 题</h3>
+                <div class="flex gap-2">
+                  <el-button
+                    v-if="getQuestionHistoryCount(selectedSummaryQuestion) > 0"
+                    type="danger"
+                    size="small"
+                    link
+                    @click="deleteQuestionSolutions(selectedSummaryQuestion)"
+                  >
+                    <el-icon class="mr-1"><Delete /></el-icon>
+                    清空AI记录
+                  </el-button>
+                  <el-button
+                    type="warning"
+                    size="small"
+                    link
+                    @click="editQuestionRemark(getQuestionData(selectedSummaryQuestion))"
+                  >
+                    <el-icon class="mr-1"><Edit /></el-icon>
+                    编辑备注
+                  </el-button>
+                </div>
+              </div>
+
+              <!-- Original Image -->
+              <div v-if="getQuestionData(selectedSummaryQuestion)?.imageUrl" class="mb-3">
+                <el-image
+                  :src="getQuestionData(selectedSummaryQuestion).imageUrl"
+                  :preview-src-list="[getQuestionData(selectedSummaryQuestion).imageUrl]"
+                  fit="contain"
+                  class="max-w-[200px] rounded border border-gray-200"
+                  style="max-height: 150px"
+                  preview-teleported
+                  :z-index="9999"
+                />
+              </div>
+
+              <!-- Question Content -->
+              <div
+                v-if="getQuestionData(selectedSummaryQuestion)?.content"
+                class="text-sm text-gray-600 bg-gray-50 p-2 rounded mb-2"
+              >
+                <MathRenderer :formula="getQuestionData(selectedSummaryQuestion).content" />
+              </div>
+
+              <!-- Options (if choice/multiple_choice) -->
+              <div
+                v-if="getQuestionData(selectedSummaryQuestion)?.type === 'choice' || getQuestionData(selectedSummaryQuestion)?.type === 'multiple_choice'"
+                class="text-xs text-gray-600 bg-gray-50 p-2 rounded mb-2"
+              >
+                <div class="font-semibold text-gray-700 mb-1">选项:</div>
+                <div v-if="getQuestionOptions(getQuestionData(selectedSummaryQuestion)).length > 0" class="space-y-1">
+                  <div v-for="(opt, idx) in getQuestionOptions(getQuestionData(selectedSummaryQuestion))" :key="idx" class="flex items-center gap-2">
+                    <span class="font-mono font-medium text-indigo-600">{{ ['A', 'B', 'C', 'D', 'E', 'F'][idx] }}.</span>
+                    <span>{{ opt }}</span>
+                  </div>
+                </div>
+                <div v-else class="text-gray-400">暂无选项</div>
+              </div>
+
+              <!-- Standard Answer -->
+              <div
+                v-if="getQuestionData(selectedSummaryQuestion)?.standardAnswer"
+                class="text-xs bg-emerald-50 p-2 rounded border border-emerald-200 mb-2"
+              >
+                <span class="font-semibold text-emerald-700">标准答案:</span>
+                <span class="text-emerald-800 ml-1 font-bold">
+                  <MathRenderer :formula="getQuestionData(selectedSummaryQuestion).standardAnswer" inline />
+                </span>
+              </div>
+
+              <!-- Remark -->
+              <div
+                v-if="getQuestionData(selectedSummaryQuestion)?.remark"
+                class="text-xs bg-amber-50 p-2 rounded border border-amber-200"
+              >
+                <span class="font-semibold text-amber-700">备注:</span>
+                <span class="text-amber-800 ml-1">{{ getQuestionData(selectedSummaryQuestion).remark }}</span>
+              </div>
+            </div>
+
+            <div class="flex-1 overflow-y-auto">
+              <!-- Loading state for single question -->
+              <div v-if="loadingQuestionHistory" class="py-8 text-center">
+                <el-skeleton :rows="3" animated />
+              </div>
+
+              <!-- AI Results Cards -->
+              <div
+                v-else-if="allQuestionsHistory[selectedSummaryQuestion]?.results?.length"
+                class="space-y-3"
+              >
+                <div
+                  v-for="res in allQuestionsHistory[selectedSummaryQuestion].results"
+                  :key="res.provider"
+                  class="ai-result-card rounded-lg border overflow-hidden"
+                  :class="res.success ? 'border-indigo-100' : 'border-red-100'"
+                >
+                  <div
+                    class="px-3 py-2 flex justify-between items-center"
+                    :class="res.success ? 'bg-indigo-50' : 'bg-red-50'"
+                  >
+                    <span class="text-sm font-semibold" :class="res.success ? 'text-indigo-900' : 'text-red-900'">
+                      <el-icon class="mr-1"><Monitor /></el-icon>
+                      {{ getProviderName(res.provider) }}
+                    </span>
+                    <el-tag
+                      v-if="res.success && getQuestionData(selectedSummaryQuestion)?.standardAnswer"
+                      :type="checkIfCorrect(res, getQuestionData(selectedSummaryQuestion)) ? 'success' : 'warning'"
+                      size="small"
+                    >
+                      {{ checkIfCorrect(res, getQuestionData(selectedSummaryQuestion)) ? "一致" : "不一致" }}
+                    </el-tag>
+                  </div>
+                  <div class="p-3 bg-white">
+                    <div class="mb-2">
+                      <span class="text-xs text-gray-500">答案:</span>
+                      <span class="ml-2 text-base font-bold text-indigo-700">
+                        <MathRenderer :formula="res.answer" inline />
+                      </span>
+                    </div>
+                    <div
+                      v-if="res.reasoning"
+                      class="text-xs text-gray-600"
+                    >
+                      <div
+                        class="flex items-center gap-1 cursor-pointer hover:text-gray-800 mb-1"
+                        @click="toggleSummaryReasoning(res.provider)"
+                      >
+                        <el-icon class="text-xs" :class="{ 'rotate-90': summaryExpandedReasoning[res.provider] }">
+                          <ArrowRight />
+                        </el-icon>
+                        <span class="font-medium">解析过程</span>
+                      </div>
+                      <div
+                        v-show="summaryExpandedReasoning[res.provider]"
+                        class="bg-gray-50 rounded p-2 max-h-[300px] overflow-y-auto"
+                      >
+                        <MarkdownRenderer :content="res.reasoning" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Consistency Analysis -->
+                <div
+                  v-if="allQuestionsHistory[selectedSummaryQuestion]?.historyStats?.length"
+                  class="bg-gray-50 p-3 rounded-lg border"
+                >
+                  <h4 class="text-sm font-semibold text-gray-700 mb-2">答案一致性</h4>
+                  <div class="space-y-2">
+                    <div
+                      v-for="stat in allQuestionsHistory[selectedSummaryQuestion].historyStats"
+                      :key="stat.answer"
+                      class="flex justify-between items-center text-sm bg-white p-2 rounded border"
+                    >
+                      <span class="font-medium text-gray-700">{{ stat.answer || '(空)' }}</span>
+                      <div class="flex items-center gap-2">
+                        <span class="text-gray-500">{{ stat.count }}次</span>
+                        <div class="flex gap-1">
+                          <el-tag
+                            v-for="p in stat.providers"
+                            :key="p"
+                            size="small"
+                            type="info"
+                          >
+                            {{ p }}
+                          </el-tag>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div v-else class="py-12 text-center text-gray-400">
+                <el-icon class="text-4xl mb-2"><Monitor /></el-icon>
+                <p class="text-sm">暂无 AI 解答记录</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Statistics Tab Content -->
+          <div v-else-if="summaryActiveTab === 'statistics'" class="h-full flex flex-col">
+            <div class="flex-1 overflow-y-auto">
+              <!-- Statistics Overview Cards -->
+              <div class="grid grid-cols-4 gap-3 mb-4">
+                <div class="bg-white p-3 rounded-lg border shadow-sm">
+                  <div class="text-2xl font-bold text-indigo-600">
+                    {{ overallStatistics.totalAttempts }}
+                  </div>
+                  <div class="text-xs text-gray-500 mt-1">总批改次数</div>
+                </div>
+                <div class="bg-white p-3 rounded-lg border shadow-sm">
+                  <div class="text-2xl font-bold text-emerald-600">
+                    {{ overallStatistics.modelCoverage }}%
+                  </div>
+                  <div class="text-xs text-gray-500 mt-1">模型覆盖率</div>
+                </div>
+                <div class="bg-white p-3 rounded-lg border shadow-sm">
+                  <div class="text-2xl font-bold text-blue-600">
+                    {{ overallStatistics.averageCorrectnessRate }}%
+                  </div>
+                  <div class="text-xs text-gray-500 mt-1">平均正确率</div>
+                </div>
+                <div class="bg-white p-3 rounded-lg border shadow-sm">
+                  <div class="text-sm font-bold text-purple-600 truncate">
+                    {{ overallStatistics.bestModel }}
+                  </div>
+                  <div class="text-xs text-gray-500 mt-1">最佳模型</div>
+                </div>
+              </div>
+
+              <!-- Filters -->
+              <div class="flex items-center gap-3 mb-4 p-3 bg-gray-50 rounded-lg">
+                <el-select
+                  v-model="statisticsFilters.questionType"
+                  size="small"
+                  placeholder="题型"
+                  style="width: 120px"
+                >
+                  <el-option label="全部题型" value="all" />
+                  <el-option label="单选题" value="choice" />
+                  <el-option label="多选题" value="multiple_choice" />
+                  <el-option label="填空题" value="fill" />
+                  <el-option label="解答题" value="essay" />
+                </el-select>
+
+                <el-select
+                  v-model="statisticsFilters.providers"
+                  multiple
+                  size="small"
+                  placeholder="模型"
+                  style="width: 200px"
+                >
+                  <el-option
+                    v-for="p in availableProviders"
+                    :key="p.value"
+                    :label="p.label"
+                    :value="p.value"
+                  />
+                </el-select>
+
+                <el-select
+                  v-model="statisticsFilters.correctnessRange"
+                  size="small"
+                  placeholder="正确率"
+                  style="width: 120px"
+                >
+                  <el-option label="全部" value="all" />
+                  <el-option label="高 (≥80%)" value="high" />
+                  <el-option label="中 (50-79%)" value="medium" />
+                  <el-option label="低 (<50%)" value="low" />
+                </el-select>
+              </div>
+
+              <!-- Statistics by Question Type -->
+              <div class="space-y-3">
+                <div
+                  v-for="typeStats in filteredStatistics.byQuestionType"
+                  :key="typeStats.questionType"
+                  class="bg-white rounded-lg border overflow-hidden"
+                >
+                  <!-- Question Type Header -->
+                  <div
+                    class="px-4 py-3 bg-gray-50 border-b flex items-center justify-between cursor-pointer hover:bg-gray-100"
+                    @click="toggleQuestionTypeExpand(typeStats.questionType)"
+                  >
+                    <div class="flex items-center gap-3">
+                      <span class="font-semibold text-gray-700">
+                        {{ typeStats.questionTypeLabel }}
+                      </span>
+                      <el-tag size="small">{{ typeStats.totalAttempts }}次</el-tag>
+                    </div>
+                    <el-icon
+                      class="transition-transform"
+                      :class="{ 'rotate-90': expandedQuestionTypes[typeStats.questionType] }"
+                    >
+                      <ArrowRight />
+                    </el-icon>
+                  </div>
+
+                  <!-- Model Statistics Table -->
+                  <div v-show="expandedQuestionTypes[typeStats.questionType]" class="p-0">
+                    <table class="w-full text-sm">
+                      <thead>
+                        <tr class="bg-gray-50">
+                          <th class="px-4 py-2 text-left font-semibold text-gray-700">模型</th>
+                          <th class="px-4 py-2 text-center font-semibold text-gray-700">次数</th>
+                          <th class="px-4 py-2 text-center font-semibold text-gray-700">正确</th>
+                          <th class="px-4 py-2 text-center font-semibold text-gray-700">错误</th>
+                          <th class="px-4 py-2 text-center font-semibold text-gray-700">正确率</th>
+                          <th class="px-4 py-2 text-left font-semibold text-gray-700">操作</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr
+                          v-for="model in typeStats.modelStats"
+                          :key="model.provider"
+                          class="border-t"
+                        >
+                          <td class="px-4 py-2 font-medium">
+                            {{ model.providerLabel }}
+                          </td>
+                          <td class="px-4 py-2 text-center">
+                            {{ model.attemptCount }}
+                          </td>
+                          <td class="px-4 py-2 text-center text-emerald-600 font-semibold">
+                            {{ model.correctCount }}
+                          </td>
+                          <td class="px-4 py-2 text-center text-red-600 font-semibold">
+                            {{ model.incorrectCount }}
+                          </td>
+                          <td class="px-4 py-2 text-center">
+                            <el-tag
+                              :type="model.correctnessRate >= 80 ? 'success' : model.correctnessRate >= 50 ? 'warning' : 'danger'"
+                              size="small"
+                            >
+                              {{ model.correctnessRate }}%
+                            </el-tag>
+                          </td>
+                          <td class="px-4 py-2">
+                            <el-button
+                              v-if="model.incorrectCount > 0"
+                              type="primary"
+                              link
+                              size="small"
+                              @click="showIncorrectQuestions(model)"
+                            >
+                              查看错题 ({{ model.incorrectCount }})
+                            </el-button>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Empty State -->
+              <div v-if="filteredStatistics.byQuestionType.length === 0" class="py-12 text-center text-gray-400">
+                <el-icon class="text-4xl mb-2"><DocumentCopy /></el-icon>
+                <p>没有符合条件的统计数据</p>
+              </div>
+            </div>
+          </div>
+
+          <div v-else class="h-full flex items-center justify-center text-gray-400">
+            <div class="text-center">
+              <el-icon class="text-5xl mb-3"><DocumentCopy /></el-icon>
+              <p>请从左侧选择题目查看详情</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Statistics Footer -->
+      <template #footer>
+        <div class="border-t pt-4">
+          <div class="flex justify-between items-center">
+            <div class="flex gap-6 text-sm">
+              <div class="flex items-center gap-2">
+                <span class="text-gray-500">总题目:</span>
+                <span class="font-semibold">{{ filteredQuestions.length }}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-gray-500">已批改:</span>
+                <span class="font-semibold text-emerald-600">{{ summaryStats.completed }}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-gray-500">待处理:</span>
+                <span class="font-semibold text-amber-600">{{ summaryStats.pending }}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-gray-500">一致率:</span>
+                <span
+                  class="font-semibold"
+                  :class="summaryStats.agreementRate >= 80 ? 'text-emerald-600' : summaryStats.agreementRate >= 50 ? 'text-amber-600' : 'text-red-600'"
+                >
+                  {{ summaryStats.agreementRate }}%
+                </span>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <el-button
+                v-if="summaryStats.completed > 0"
+                type="danger"
+                plain
+                size="small"
+                @click="deleteAllExamSolutions"
+              >
+                <el-icon class="mr-1"><Delete /></el-icon>
+                清空所有AI记录
+              </el-button>
+              <el-button @click="summaryDialogVisible = false">关闭</el-button>
+            </div>
+          </div>
+        </div>
+      </template>
+    </el-dialog>
+
+    <!-- Edit Question Remark Dialog -->
+    <el-dialog v-model="editRemarkDialog" title="编辑题目备注" width="500px" destroy-on-close>
+      <div v-if="editingRemarkQuestion" class="space-y-4">
+        <div class="text-sm text-gray-600">
+          <span class="font-medium">第 {{ editingRemarkQuestion.number }} 题</span>
+          <span class="ml-2 text-gray-400">({{ getQuestionTypeLabel(editingRemarkQuestion.type) }})</span>
+        </div>
+        <el-input
+          v-model="tempRemark"
+          type="textarea"
+          :rows="4"
+          placeholder="请输入备注信息..."
+          maxlength="500"
+          show-word-limit
+        />
+      </div>
+      <template #footer>
+        <span class="dialog-footer">
+          <el-button @click="editRemarkDialog = false">取消</el-button>
+          <el-button type="primary" @click="saveQuestionRemark" :loading="savingRemark">
+            保存备注
+          </el-button>
+        </span>
+      </template>
+    </el-dialog>
+
+    <!-- Edit AI History Record Dialog -->
+    <el-dialog v-model="editHistoryDialog" title="编辑 AI 答题记录" width="600px" destroy-on-close>
+      <div v-if="editingHistoryItem" class="space-y-4">
+        <div class="text-sm text-gray-600">
+          <div class="flex items-center gap-3 mb-3">
+            <span class="font-medium">{{ getProviderName(editingHistoryItem.provider) }}</span>
+            <el-tag :type="editingHistoryItem.success ? 'success' : 'danger'" size="small">
+              {{ editingHistoryItem.success ? "成功" : "失败" }}
+            </el-tag>
+            <span class="text-gray-400">{{ formatDate(editingHistoryItem.createdAt) }}</span>
+          </div>
+        </div>
+
+        <!-- Answer Edit -->
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">答案</label>
+          <el-input
+            v-model="editingHistoryItem.answer"
+            type="textarea"
+            :rows="2"
+            placeholder="AI 返回的答案..."
+          />
+        </div>
+
+        <!-- Reasoning Edit -->
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">解析过程</label>
+          <el-input
+            v-model="editingHistoryItem.reasoning"
+            type="textarea"
+            :rows="6"
+            placeholder="AI 的详细解析过程..."
+          />
+        </div>
+
+        <!-- LaTeX Edit -->
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">LaTeX 公式</label>
+          <el-input
+            v-model="editingHistoryItem.latex"
+            type="textarea"
+            :rows="3"
+            placeholder="答案的 LaTeX 表达式..."
+          />
+        </div>
+
+        <!-- Success Toggle -->
+        <div class="flex items-center gap-2">
+          <el-checkbox v-model="editingHistoryItem.success">标记为成功</el-checkbox>
+          <span class="text-xs text-gray-500">(取消勾选表示请求失败)</span>
+        </div>
+      </div>
+      <template #footer>
+        <span class="dialog-footer">
+          <el-button @click="editHistoryDialog = false">取消</el-button>
+          <el-button type="primary" @click="saveHistoryItemEdit" :loading="savingHistoryItem">
+            保存修改
+          </el-button>
+        </span>
+      </template>
+    </el-dialog>
+
+    <!-- Agent Dialog -->
+    <el-dialog 
+        v-model="agentDialogVisible" 
+        width="800px" 
+        destroy-on-close 
+        :close-on-click-modal="false"
+        draggable
+        :fullscreen="agentFullscreen"
+        class="agent-dialog"
+    >
+      <template #header>
+        <div class="flex justify-between items-center pr-8">
+          <span class="el-dialog__title">智能体解题</span>
+          <el-button 
+            link 
+            @click="agentFullscreen = !agentFullscreen"
+            class="hover:bg-gray-100 p-1 rounded"
+          >
+            <el-icon><FullScreen /></el-icon>
+          </el-button>
+        </div>
+      </template>
+      <div class="flex flex-col" :style="{ height: agentFullscreen ? 'calc(100vh - 120px)' : '60vh' }">
+         <!-- Chat Area -->
+         <div class="flex-1 overflow-y-auto p-4 bg-gray-50 rounded border mb-4">
+             <div v-if="currentAgentQuestion" class="mb-4">
+                 <div class="font-bold text-gray-700 mb-2">题目:</div>
+                 <div class="bg-white p-3 rounded border text-sm">
+                     <MathRenderer :formula="currentAgentQuestion.content" />
+                     <div v-if="currentAgentQuestion.imageUrl" class="mt-2">
+                         <img :src="currentAgentQuestion.imageUrl" class="max-h-40 rounded border" />
+                     </div>
+                 </div>
+             </div>
+             
+             <div class="mb-2 font-bold text-indigo-700 flex items-center">
+                 <el-icon class="mr-1"><Monitor /></el-icon> 智能体回答:
+             </div>
+             <div class="bg-white p-4 rounded border shadow-sm min-h-[200px] text-sm leading-relaxed">
+                 <MarkdownRenderer :content="agentStreamContent || (agentThinking ? '思考中...' : '')" />
+                 <span v-if="agentThinking" class="inline-block w-1.5 h-4 bg-indigo-500 ml-1 animate-pulse align-middle"></span>
+             </div>
+         </div>
+      </div>
+      <template #footer>
+        <div class="flex justify-between items-center">
+            <div class="text-xs text-gray-500">
+                {{ agentThinking ? '正在生成...' : '生成完成' }}
+            </div>
+            <div class="space-x-2">
+                <el-button v-if="agentThinking" @click="stopAgent" type="danger" plain size="small">停止生成</el-button>
+                <el-button v-else @click="startAgentSolve" type="primary" plain size="small">重新生成</el-button>
+                <el-button @click="agentDialogVisible = false">关闭</el-button>
+                <el-button type="success" @click="applyAgentAnswer" :disabled="agentThinking || !agentStreamContent">采纳答案</el-button>
+            </div>
+        </div>
+      </template>
+    </el-dialog>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, computed, watch, onMounted } from "vue";
+import { SSE } from "sse.js";
+import {
+  Monitor,
+  CircleCheck,
+  Picture,
+  Refresh,
+  RefreshRight,
+  Edit,
+  Plus,
+  Checked,
+  Close,
+  ArrowRight,
+  View,
+  DocumentCopy,
+  Delete,
+  ChatDotRound,
+  Grid,
+  FullScreen,
+  FolderChecked,
+} from "@element-plus/icons-vue";
+import MathRenderer from "./MathRenderer.vue";
+import MarkdownRenderer from "./MarkdownRenderer.vue";
+import axios from "axios";
+import { ElMessage, ElMessageBox } from "element-plus";
+import dayjs from "dayjs";
+import { areAnswersEquivalent } from "../utils/answer-normalizer";
+import { getQuestionOptions } from "../utils/question-parser";
+import { parseAgentOutput } from "../utils/agent-parser";
+
+const props = defineProps<{
+  exam: any;
+  questionNumber?: number; // Optional: show only one question
+  selectedModels?: string[]; // Selected AI models for answering
+  includeImage?: boolean; // Whether to include image when calling AI
+}>();
+
+const emit = defineEmits(["update:exam", "saved"]);
+
+const examData = computed(() => props.exam);
+
+// Agent State
+const agentDialogVisible = ref(false);
+const agentFullscreen = ref(false);
+const agentStreamContent = ref("");
+const agentThinking = ref(false);
+const currentAgentQuestion = ref<any>(null);
+let agentEventSource: SSE | null = null;
+
+const openAgentDialog = async (question: any) => {
+  currentAgentQuestion.value = question;
+  agentStreamContent.value = "";
+  agentDialogVisible.value = true;
+  agentFullscreen.value = false;
+  
+  const annotation = getAnnotation(question.number);
+  
+  // Fetch history if not loaded yet in this session
+  if (!annotation.historyLoaded) {
+      agentThinking.value = true;
+      await fetchAnnotationHistory(question);
+      agentThinking.value = false;
+  }
+
+  // Check for existing BigModel/Agent solution in history
+  const existingSolution = annotation.historyList?.find(
+      (h: any) => h.provider === 'bigmodel' || h.provider === 'intelligent_agent'
+  );
+
+  if (existingSolution) {
+      // Restore content from the latest saved record
+      let content = existingSolution.reasoning || "";
+      // Re-add the answer section if it's separated in DB but not in reasoning
+      if (existingSolution.answer && !content.includes("【答案】")) {
+          content += `\n\n【答案】\n${existingSolution.answer}`;
+      }
+      agentStreamContent.value = content;
+      agentThinking.value = false;
+  } else {
+      // Only auto-start if truly no previous agent record exists
+      startAgentSolve();
+  }
+};
+
+const startAgentSolve = () => {
+  if (!currentAgentQuestion.value) return;
+  
+  agentThinking.value = true;
+  agentStreamContent.value = "";
+  
+  const payload = {
+    prompt: currentAgentQuestion.value.content,
+    imageUrl: currentAgentQuestion.value.imageUrl
+  };
+
+  agentEventSource = new SSE('/api/exams/agent-stream', {
+    headers: { 'Content-Type': 'application/json' },
+    payload: JSON.stringify(payload),
+    method: 'POST'
+  });
+
+  agentEventSource.addEventListener('message', (e: any) => {
+    try {
+        if (e.data === '[DONE]') {
+            agentThinking.value = false;
+            agentEventSource?.close();
+            return;
+        }
+        
+        const chunk = e.data;
+        if (chunk) {
+           try {
+             const json = JSON.parse(chunk);
+             // Handle BigModel Agent format:
+             // {"agent_id":..., "choices":[{"index":0,"messages":[{"role":"assistant","content":{"type":"text","text":"..."}}]}]}
+             if (json.choices && 
+                 json.choices[0] && 
+                 json.choices[0].messages && 
+                 json.choices[0].messages[0] &&
+                 json.choices[0].messages[0].content &&
+                 json.choices[0].messages[0].content.text) {
+                 
+                 agentStreamContent.value += json.choices[0].messages[0].content.text;
+                 
+             } else if (json.content) {
+                 // Fallback for standard formats
+                 agentStreamContent.value += json.content;
+             }
+           } catch (err) {
+             // Treat as raw text if JSON parse fails
+             // agentStreamContent.value += chunk;
+           }
+        }
+    } catch (err) {
+        console.error(err);
+    }
+  });
+
+  agentEventSource.addEventListener('error', (e: any) => {
+    console.error('SSE Error', e);
+    agentThinking.value = false;
+    agentEventSource?.close();
+    if (agentStreamContent.value === "") {
+        agentStreamContent.value = "连接失败，请重试。";
+    }
+  });
+
+  agentEventSource.stream();
+};
+
+const stopAgent = () => {
+    if (agentEventSource) {
+        agentEventSource.close();
+        agentThinking.value = false;
+    }
+};
+
+const applyAgentAnswer = async () => {
+    if (currentAgentQuestion.value && agentStreamContent.value) {
+        // 1. Parse the output
+        const parsed = parseAgentOutput(agentStreamContent.value);
+        
+        // 2. Save to DB (History)
+        try {
+            await axios.post('/api/exams/solutions', {
+                examId: examData.value._id,
+                questionNumber: currentAgentQuestion.value.number,
+                provider: 'bigmodel', // or 'intelligent_agent'
+                answer: parsed.answer || '见解析',
+                reasoning: parsed.reasoning || agentStreamContent.value,
+                latex: parsed.latex,
+                success: true
+            });
+            ElMessage.success("已保存智能体解答记录");
+
+            // 3. Update Local Question Standard Answer (Optional, if user wants to set it as standard)
+            // If parsed answer exists, use it. Otherwise use the raw content (though that might be too long)
+            if (parsed.answer) {
+                 let finalAnswer = parsed.answer;
+                 if (currentAgentQuestion.value.type === 'choice' || currentAgentQuestion.value.type === 'multiple_choice') {
+                      // Only keep letters and uppercase for choice questions
+                      finalAnswer = finalAnswer.replace(/[^a-zA-Z]/g, '').toUpperCase();
+                 }
+                 currentAgentQuestion.value.standardAnswer = finalAnswer || parsed.answer;
+                 ElMessage.success("已更新题目标准答案");
+            }
+
+            // 4. Refresh History Panel
+            // Ensure the panel is open or will update when opened
+            await fetchAnnotationHistory(currentAgentQuestion.value);
+            
+            // Close Dialog
+            agentDialogVisible.value = false;
+            
+        } catch (error) {
+            console.error('Failed to save agent solution', error);
+            ElMessage.error("保存失败");
+        }
+    }
+};
+
+const syncToBank = async (question: any) => {
+  try {
+    const confirm = await ElMessageBox.confirm(
+      '确定要将此题同步到原子题库吗？',
+      '同步确认',
+      {
+        confirmButtonText: '同步',
+        cancelButtonText: '取消',
+        type: 'info',
+      }
+    );
+
+    if (confirm) {
+      // Find the latest AI solution for analysis
+      const annotation = getAnnotation(question.number);
+      const latestSolution = annotation.results?.[0];
+
+      const payload = {
+        content: question.content,
+        type: question.type,
+        answer: question.standardAnswer || (latestSolution?.answer || ''),
+        analysis: latestSolution?.reasoning || '',
+        knowledgePoints: question.knowledgePoints?.map((kp: any) => kp._id || kp) || [],
+        difficulty: question.difficulty || 3,
+        source: {
+          year: new Date().getFullYear(),
+          region: '试卷同步',
+          school: examData.value.name
+        }
+      };
+
+      await axios.post('/api/bank-questions', payload);
+      ElMessage.success('成功同步到原子题库');
+    }
+  } catch (error) {
+    if (error !== 'cancel') {
+      console.error(error);
+      ElMessage.error('同步失败');
+    }
+  }
+};
+
+const saving = ref(false);
+const saveChanges = async () => {
+  if (!examData.value?._id) return;
+  saving.value = true;
+  try {
+    // Recalculate total score
+    const totalScore = examData.value.questions.reduce(
+      (sum: number, q: any) => sum + (q.maxScore || 0),
+      0
+    );
+    const dataToSave = { ...examData.value, totalScore };
+
+    await axios.put(`/api/exams/${examData.value._id}`, dataToSave);
+    ElMessage.success("试卷修改已成功保存");
+    emit("saved", dataToSave);
+  } catch (error) {
+    console.error(error);
+    ElMessage.error("保存失败");
+  } finally {
+    saving.value = false;
+  }
+};
+
+const filteredQuestions = computed(() => {
+  if (!examData.value || !examData.value.questions) return [];
+  if (props.questionNumber) {
+    return examData.value.questions.filter(
+      (q: any) => q.number === props.questionNumber
+    );
+  }
+  return examData.value.questions;
+});
+
+const getQuestionTypeLabel = (type: string) => {
+  const labels: Record<string, string> = {
+    choice: "单选题",
+    multiple_choice: "多选题",
+    fill: "填空题",
+    essay: "解答题",
+  };
+  return labels[type] || type;
+};
+
+const getProviderName = (provider: string) => {
+  const names: Record<string, string> = {
+    deepseek: "DeepSeek-V3",
+    qwen: "通义千问",
+    doubao: "豆包-Doubao",
+    openai: "OpenAI",
+    gemini: "Google Gemini",
+  };
+  return names[provider] || provider;
+};
+
+const getQuestionNavClass = (q: any) => {
+  const isActive = currentAnnotationQuestion.value?.number === q.number;
+  const hasStandard = q.standardAnswer !== undefined && q.standardAnswer !== "";
+  
+  return {
+    'bg-indigo-600 !text-white border-indigo-600 shadow-md transform scale-110 z-10': isActive,
+    'bg-emerald-50 text-emerald-700 border-emerald-200': !isActive && hasStandard,
+    'bg-gray-50 text-gray-400 border-gray-200': !isActive && !hasStandard,
+    'hover:border-indigo-400 hover:text-indigo-600': !isActive
+  };
+};
+
+// History count per question (loaded on mount)
+const questionHistoryCounts = ref<Record<number, number>>({});
+
+// Annotation Panel State
+const showAnnotations = ref(true);
+const annotationActiveTab = ref("answer");
+const currentAnnotationQuestion = ref<any>(null);
+
+// Reasoning expansion state per provider
+const expandedReasoning = ref<Record<string, boolean>>({});
+
+// Per-question annotation data
+interface QuestionAnnotation {
+  expanded: boolean;
+  loading: boolean;
+  loadingHistory: boolean;
+  results: any[];
+  historyList: any[];
+  historyStats: any[];
+  historyLoaded: boolean;
+  retryingProviders?: string[];
+  singleModelLoading?: boolean;
+}
+
+const questionAnnotations = ref<Record<number, QuestionAnnotation>>({});
+
+const getAnnotation = (questionNumber: number): QuestionAnnotation => {
+  if (!questionAnnotations.value[questionNumber]) {
+    questionAnnotations.value[questionNumber] = {
+      expanded: false,
+      loading: false,
+      loadingHistory: false,
+      results: [],
+      historyList: [],
+      historyStats: [],
+      historyLoaded: false,
+      retryingProviders: [],
+      singleModelLoading: false,
+    };
+  }
+  return questionAnnotations.value[questionNumber];
+};
+
+const getQuestionHistoryCount = (questionNumber: number): number => {
+  return questionHistoryCounts.value[questionNumber] || 0;
+};
+
+// Available AI Models for single selection
+const availableAIModels = ref([
+  { provider: 'deepseek', name: 'DeepSeek-V3' },
+  { provider: 'qwen', name: '通义千问' },
+  { provider: 'doubao', name: '豆包-Doubao' },
+  { provider: 'openai', name: 'OpenAI GPT-4o' },
+  { provider: 'gemini', name: 'Google Gemini' },
+  { provider: 'bigmodel', name: 'Intelligent Agent' },
+]);
+
+const selectedSingleModel = ref<string>('');
+
+/**
+ * Solve question with a single selected model
+ */
+const solveWithSingleModel = async (question: any) => {
+  if (!selectedSingleModel.value) {
+    ElMessage.warning('请选择模型');
+    return;
+  }
+
+  const annotation = getAnnotation(question.number);
+  // Ensure results array exists
+  if (!annotation.results) annotation.results = [];
+
+  // Create a placeholder result for streaming
+  const providerName = selectedSingleModel.value;
+  const tempResult = ref({
+    provider: providerName,
+    success: true,
+    answer: '',
+    reasoning: '', // Will accumulate stream here
+    isStreaming: true, // Flag for UI to maybe show spinner or partial state
+  });
+  
+  // Remove existing result from same provider if any
+  const existingIndex = annotation.results.findIndex((r: any) => r.provider === providerName);
+  if (existingIndex !== -1) {
+    annotation.results.splice(existingIndex, 1);
+  }
+  annotation.results.push(tempResult.value);
+
+  annotation.singleModelLoading = true;
+
+  try {
+    const payload = {
+      examId: examData.value._id,
+      questionNumber: question.number,
+      questionContent: question.content,
+      provider: providerName,
+      includeImage: props.includeImage,
+    };
+
+    const source = new SSE('/api/exams/solve-question-stream', {
+      headers: { 'Content-Type': 'application/json' },
+      payload: JSON.stringify(payload),
+      method: 'POST'
+    });
+
+    source.addEventListener('message', async (e: any) => {
+      try {
+        if (e.data === '[DONE]') {
+          source.close();
+          tempResult.value.isStreaming = false;
+          annotation.singleModelLoading = false;
+          
+          // Parse final output
+          const parsed = parseAgentOutput(tempResult.value.reasoning);
+          tempResult.value.answer = parsed.answer || '见解析';
+          // Update reasoning if parsed version is better, or keep raw
+          // tempResult.value.reasoning = parsed.reasoning || tempResult.value.reasoning;
+
+          // Save to DB
+          await axios.post('/api/exams/solutions', {
+            examId: examData.value._id,
+            questionNumber: question.number,
+            provider: providerName,
+            answer: tempResult.value.answer,
+            reasoning: tempResult.value.reasoning,
+            latex: parsed.latex,
+            success: true
+          });
+          
+          ElMessage.success(`${getProviderName(providerName)} 解答生成完成`);
+          
+          // Reload history stats in background
+          fetchAnnotationHistory(question);
+          return;
+        }
+
+        const chunk = e.data;
+        if (chunk) {
+          try {
+            const json = JSON.parse(chunk);
+            if (json.content) {
+              tempResult.value.reasoning += json.content;
+            } else if (json.message) {
+               // Error from backend
+               throw new Error(json.message);
+            }
+          } catch (err) {
+             // Ignore parse errors for partial chunks
+          }
+        }
+      } catch (err) {
+        console.error('Stream processing error', err);
+        source.close();
+        tempResult.value.success = false;
+        tempResult.value.error = '处理响应时出错';
+        annotation.singleModelLoading = false;
+      }
+    });
+
+    source.addEventListener('error', (e: any) => {
+      console.error('SSE Error', e);
+      source.close();
+      tempResult.value.success = false;
+      tempResult.value.error = '连接失败或生成中断';
+      tempResult.value.isStreaming = false;
+      annotation.singleModelLoading = false;
+    });
+
+    source.stream();
+
+  } catch (error: any) {
+    console.error('Single model solve failed', error);
+    ElMessage.error(`启动失败: ${error.message}`);
+    if (tempResult.value) {
+        const idx = annotation.results.indexOf(tempResult.value);
+        if (idx !== -1) annotation.results.splice(idx, 1);
+    }
+    annotation.singleModelLoading = false;
+  }
+};
+
+const toggleAnnotations = (value: boolean) => {
+  if (!value) {
+    currentAnnotationQuestion.value = null;
+    Object.keys(questionAnnotations.value).forEach(key => {
+      questionAnnotations.value[Number(key)].expanded = false;
+    });
+  }
+};
+
+const toggleQuestionAnnotation = async (question: any) => {
+  const annotation = getAnnotation(question.number);
+
+  // Close previous annotation
+  Object.keys(questionAnnotations.value).forEach(key => {
+    if (Number(key) !== question.number) {
+      questionAnnotations.value[Number(key)].expanded = false;
+    }
+  });
+
+  annotation.expanded = !annotation.expanded;
+
+  if (annotation.expanded) {
+    currentAnnotationQuestion.value = question;
+
+    // Load history if not loaded yet
+    if (!annotation.historyLoaded) {
+      annotation.loadingHistory = true;
+      try {
+        const res = await axios.get(
+          `/api/exams/${examData.value._id}/questions/${question.number}/history`
+        );
+        annotation.historyList = res.data.history || [];
+        annotation.historyStats = res.data.agreementStats || [];
+        annotation.historyLoaded = true;
+
+        // Update the count
+        questionHistoryCounts.value[question.number] = annotation.historyList.length;
+
+        // If there's history data, use it as results (from latest entries)
+        if (annotation.historyList.length > 0) {
+          // Group by provider and get latest result for each
+          const latestByProvider = new Map<string, any>();
+          annotation.historyList.forEach((h: any) => {
+            if (!latestByProvider.has(h.provider) || new Date(h.createdAt) > new Date(latestByProvider.get(h.provider).createdAt)) {
+              latestByProvider.set(h.provider, h);
+            }
+          });
+          annotation.results = Array.from(latestByProvider.values());
+        }
+      } catch (error) {
+        console.error("Fetch history failed", error);
+      } finally {
+        annotation.loadingHistory = false;
+      }
+    }
+
+    // If no history exists, trigger AI request
+    if (annotation.historyList.length === 0 && annotation.results.length === 0) {
+      await refreshAIResult(question);
+    }
+
+    // Scroll question into view
+    setTimeout(() => {
+      const el = document.getElementById(`question-${question.number}`);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 100);
+  } else {
+    currentAnnotationQuestion.value = null;
+  }
+};
+
+const closeAnnotationPanel = () => {
+  if (currentAnnotationQuestion.value) {
+    const annotation = getAnnotation(currentAnnotationQuestion.value.number);
+    annotation.expanded = false;
+  }
+  currentAnnotationQuestion.value = null;
+};
+
+const refreshAIResult = async (question: any) => {
+  const annotation = getAnnotation(question.number);
+  const providers = props.selectedModels || ['deepseek', 'qwen', 'doubao']; // Default if none selected
+  
+  if (providers.length === 0) {
+      ElMessage.warning('请先在上方选择模型');
+      return;
+  }
+
+  annotation.loading = true;
+  
+  // Clear existing results or append? Usually refresh clears.
+  // But since we stream, let's clear to avoid confusion.
+  annotation.results = [];
+
+  const promises = providers.map(async (provider) => {
+      // Create placeholder
+      const tempResult = ref({
+        provider: provider,
+        success: true,
+        answer: '',
+        reasoning: '',
+        isStreaming: true,
+      });
+      annotation.results.push(tempResult.value);
+      
+      // Expand
+      expandedReasoning.value[provider] = true;
+
+      try {
+        const payload = {
+          examId: examData.value._id,
+          questionNumber: question.number,
+          questionContent: question.content,
+          provider: provider,
+          includeImage: props.includeImage,
+        };
+
+        return new Promise<void>((resolve, reject) => {
+            const source = new SSE('/api/exams/solve-question-stream', {
+              headers: { 'Content-Type': 'application/json' },
+              payload: JSON.stringify(payload),
+              method: 'POST'
+            });
+
+            source.addEventListener('message', async (e: any) => {
+              try {
+                if (e.data === '[DONE]') {
+                  source.close();
+                  tempResult.value.isStreaming = false;
+                  
+                  // Parse final output
+                  const parsed = parseAgentOutput(tempResult.value.reasoning);
+                  tempResult.value.answer = parsed.answer || '见解析';
+
+                  // Save to DB
+                  await axios.post('/api/exams/solutions', {
+                    examId: examData.value._id,
+                    questionNumber: question.number,
+                    provider: provider,
+                    answer: tempResult.value.answer,
+                    reasoning: tempResult.value.reasoning,
+                    latex: parsed.latex,
+                    success: true
+                  });
+                  resolve();
+                  return;
+                }
+
+                const chunk = e.data;
+                if (chunk) {
+                  try {
+                    const json = JSON.parse(chunk);
+                    if (json.content) {
+                      tempResult.value.reasoning += json.content;
+                    }
+                  } catch (err) {
+                     // ignore
+                  }
+                }
+              } catch (err) {
+                console.error('Stream error', err);
+                source.close();
+                resolve(); // resolve to allow others to finish
+              }
+            });
+
+            source.addEventListener('error', (e: any) => {
+              console.error('SSE Error', e);
+              source.close();
+              tempResult.value.success = false;
+              // @ts-ignore
+              tempResult.value.error = '连接失败';
+              tempResult.value.isStreaming = false;
+              resolve();
+            });
+
+            source.stream();
+        });
+      } catch (error) {
+          console.error(error);
+      }
+  });
+
+  try {
+      await Promise.all(promises);
+      // Reload history stats
+      fetchAnnotationHistory(question);
+  } finally {
+      annotation.loading = false;
+  }
+};
+
+const fetchAnnotationHistory = async (question: any) => {
+  const annotation = getAnnotation(question.number);
+  annotation.loadingHistory = true;
+
+  try {
+    const res = await axios.get(
+      `/api/exams/${examData.value._id}/questions/${question.number}/history`
+    );
+    annotation.historyList = res.data.history || [];
+    annotation.historyStats = res.data.agreementStats || [];
+    annotation.historyLoaded = true;
+
+    // Update the count
+    questionHistoryCounts.value[question.number] = annotation.historyList.length;
+  } catch (error) {
+    console.error("Fetch history failed", error);
+  } finally {
+    annotation.loadingHistory = false;
+  }
+};
+
+watch(annotationActiveTab, (val) => {
+  if (val === "history" && currentAnnotationQuestion.value) {
+    const annotation = getAnnotation(currentAnnotationQuestion.value.number);
+    if (!annotation.historyLoaded) {
+      fetchAnnotationHistory(currentAnnotationQuestion.value);
+    }
+  }
+});
+
+/**
+ * Get correctness rate for a question
+ */
+const getCorrectnessRate = (questionNumber: number): number => {
+  const annotation = questionAnnotations.value[questionNumber];
+  if (!annotation || !annotation.historyList || annotation.historyList.length === 0) return 0;
+
+  const question = examData.value?.questions?.find((q: any) => q.number === questionNumber);
+  if (!question?.standardAnswer) return 0;
+
+  let correctCount = 0;
+  let totalCount = 0;
+
+  for (const h of annotation.historyList) {
+    if (h.success && h.answer) {
+      totalCount++;
+      if (areAnswersEquivalent(h.answer, question.standardAnswer)) {
+        correctCount++;
+      }
+    }
+  }
+
+  return totalCount > 0 ? Math.round((correctCount / totalCount) * 100) : 0;
+};
+
+/**
+ * Get correct answer count
+ */
+const getCorrectnessCount = (questionNumber: number): number => {
+  const annotation = questionAnnotations.value[questionNumber];
+  if (!annotation || !annotation.historyList) return 0;
+
+  const question = examData.value?.questions?.find((q: any) => q.number === questionNumber);
+  if (!question?.standardAnswer) return 0;
+
+  return annotation.historyList.filter((h: any) =>
+    h.success && h.answer && areAnswersEquivalent(h.answer, question.standardAnswer)
+  ).length;
+};
+
+/**
+ * Get incorrect answer count
+ */
+const getIncorrectnessCount = (questionNumber: number): number => {
+  const annotation = questionAnnotations.value[questionNumber];
+  if (!annotation || !annotation.historyList) return 0;
+
+  const question = examData.value?.questions?.find((q: any) => q.number === questionNumber);
+  if (!question?.standardAnswer) return 0;
+
+  return annotation.historyList.filter((h: any) =>
+    h.success && h.answer && !areAnswersEquivalent(h.answer, question.standardAnswer)
+  ).length;
+};
+
+/**
+ * Get answer statistics with distribution
+ */
+interface AnswerStat {
+  answer: string;
+  count: number;
+  percentage: number;
+  isCorrect: boolean;
+}
+
+const getAnswerStatistics = (questionNumber: number): AnswerStat[] => {
+  const annotation = questionAnnotations.value[questionNumber];
+  if (!annotation || !annotation.historyList || annotation.historyList.length === 0) return [];
+
+  const question = examData.value?.questions?.find((q: any) => q.number === questionNumber);
+
+  // Group by answer
+  const answerMap = new Map<string, { count: number; records: any[] }>();
+  let totalValid = 0;
+
+  for (const h of annotation.historyList) {
+    if (h.success && h.answer) {
+      const key = h.answer.trim();
+      if (!answerMap.has(key)) {
+        answerMap.set(key, { count: 0, records: [] });
+      }
+      answerMap.get(key)!.count++;
+      answerMap.get(key)!.records.push(h);
+      totalValid++;
+    }
+  }
+
+  // Convert to array with percentage and correctness
+  const result: AnswerStat[] = [];
+  for (const [answer, data] of answerMap.entries()) {
+    const isCorrect = question?.standardAnswer
+      ? areAnswersEquivalent(answer, question.standardAnswer)
+      : false;
+
+    result.push({
+      answer,
+      count: data.count,
+      percentage: totalValid > 0 ? Math.round((data.count / totalValid) * 100) : 0,
+      isCorrect,
+    });
+  }
+
+  // Sort by count descending
+  return result.sort((a, b) => b.count - a.count);
+};
+
+/**
+ * Get model performance statistics
+ */
+interface ModelStat {
+  provider: string;
+  count: number;
+  percentage: number;
+  correctnessRate: number;
+}
+
+const getModelStatistics = (questionNumber: number): ModelStat[] => {
+  const annotation = questionAnnotations.value[questionNumber];
+  if (!annotation || !annotation.historyList || annotation.historyList.length === 0) return [];
+
+  const question = examData.value?.questions?.find((q: any) => q.number === questionNumber);
+
+  // Group by provider
+  const providerMap = new Map<string, { count: number; correct: number }>();
+  let total = 0;
+
+  for (const h of annotation.historyList) {
+    const provider = h.provider || 'unknown';
+    if (!providerMap.has(provider)) {
+      providerMap.set(provider, { count: 0, correct: 0 });
+    }
+
+    if (h.success) {
+      providerMap.get(provider)!.count++;
+      total++;
+
+      if (question?.standardAnswer && h.answer && areAnswersEquivalent(h.answer, question.standardAnswer)) {
+        providerMap.get(provider)!.correct++;
+      }
+    }
+  }
+
+  // Convert to array
+  const result: ModelStat[] = [];
+  for (const [provider, data] of providerMap.entries()) {
+    result.push({
+      provider: getProviderName(provider),
+      count: data.count,
+      percentage: total > 0 ? Math.round((data.count / total) * 100) : 0,
+      correctnessRate: data.count > 0 ? Math.round((data.correct / data.count) * 100) : 0,
+    });
+  }
+
+  // Sort by count descending
+  return result.sort((a, b) => b.count - a.count);
+};
+
+/**
+ * Get CSS class for correctness rate badge
+ */
+const getCorrectnessBadgeClass = (questionNumber: number): string => {
+  const rate = getCorrectnessRate(questionNumber);
+  if (rate >= 80) {
+    return 'bg-emerald-100 text-emerald-700';
+  } else if (rate >= 50) {
+    return 'bg-amber-100 text-amber-700';
+  } else {
+    return 'bg-red-100 text-red-700';
+  }
+};
+
+const viewHistoryItem = (item: any) => {
+  selectedHistoryItem.value = item;
+  historyItemDialog.value = true;
+};
+
+/**
+ * Open edit dialog for a history item
+ */
+const editHistoryItem = (item: any) => {
+  // Create a deep copy to avoid modifying the original before saving
+  editingHistoryItem.value = {
+    _id: item._id,
+    provider: item.provider,
+    answer: item.answer || '',
+    reasoning: item.reasoning || '',
+    latex: item.latex || '',
+    success: item.success !== false, // Default to true if undefined
+    createdAt: item.createdAt,
+  };
+  editHistoryDialog.value = true;
+};
+
+/**
+ * Save the edited history item
+ */
+const saveHistoryItemEdit = async () => {
+  if (!editingHistoryItem.value?._id) return;
+
+  savingHistoryItem.value = true;
+  try {
+    await axios.put(`/api/exams/solutions/${editingHistoryItem.value._id}`, {
+      answer: editingHistoryItem.value.answer,
+      reasoning: editingHistoryItem.value.reasoning,
+      latex: editingHistoryItem.value.latex,
+      success: editingHistoryItem.value.success,
+    });
+
+    ElMessage.success('记录已更新');
+
+    // Close dialog
+    editHistoryDialog.value = false;
+
+    // Refresh the annotation panel to show updated data
+    if (currentAnnotationQuestion.value) {
+      await fetchAnnotationHistory(currentAnnotationQuestion.value);
+    }
+  } catch (error) {
+    console.error('Failed to update history item', error);
+    ElMessage.error('更新失败');
+  } finally {
+    savingHistoryItem.value = false;
+  }
+};
+
+/**
+ * Delete a single history item
+ */
+const deleteHistoryItem = async (item: any) => {
+  const questionNumber = currentAnnotationQuestion.value?.number;
+  if (!questionNumber || !item._id) return;
+
+  try {
+    await ElMessageBox.confirm(
+      '确定要删除这条 AI 答题记录吗？此操作不可恢复。',
+      '确认删除',
+      {
+        confirmButtonText: '确定删除',
+        cancelButtonText: '取消',
+        type: 'warning',
+        confirmButtonClass: 'el-button--danger',
+      }
+    );
+
+    await axios.delete(`/api/exams/solutions/${item._id}`);
+
+    ElMessage.success('记录已删除');
+
+    // Refresh the annotation panel
+    await fetchAnnotationHistory(currentAnnotationQuestion.value);
+
+    // Update history count
+    if (questionAnnotations.value[questionNumber]) {
+      questionHistoryCounts.value[questionNumber] =
+        questionAnnotations.value[questionNumber].historyList?.length || 0;
+    }
+  } catch (error: any) {
+    if (error !== 'cancel') {
+      console.error('Delete failed', error);
+      ElMessage.error('删除失败');
+    }
+  }
+};
+
+/**
+ * Delete AI solution from AI解答Tab
+ */
+const deleteAISolution = async (result: any) => {
+  const questionNumber = currentAnnotationQuestion.value?.number;
+  if (!questionNumber) return;
+
+  // Find the corresponding solution record from historyList
+  const annotation = getAnnotation(questionNumber);
+  const solutionRecord = annotation.historyList?.find(
+    (h: any) => h.provider === result.provider &&
+             h.answer === result.answer &&
+             h.createdAt === result.createdAt
+  );
+
+  if (!solutionRecord?._id) {
+    ElMessage.error('未找到对应的记录');
+    return;
+  }
+
+  try {
+    await ElMessageBox.confirm(
+      '确定要删除这条 AI 解答记录吗？此操作不可恢复。',
+      '确认删除',
+      {
+        confirmButtonText: '确定删除',
+        cancelButtonText: '取消',
+        type: 'warning',
+        confirmButtonClass: 'el-button--danger',
+      }
+    );
+
+    await axios.delete(`/api/exams/solutions/${solutionRecord._id}`);
+    ElMessage.success('记录已删除');
+
+    // Reload history and refresh the results array
+    await fetchAnnotationHistory(currentAnnotationQuestion.value);
+
+    // Update results array from latest history
+    const latestByProvider = new Map<string, any>();
+    annotation.historyList?.forEach((h: any) => {
+      if (!latestByProvider.has(h.provider) ||
+          new Date(h.createdAt) > new Date(latestByProvider.get(h.provider).createdAt)) {
+        latestByProvider.set(h.provider, h);
+      }
+    });
+    annotation.results = Array.from(latestByProvider.values());
+
+  } catch (error: any) {
+    if (error !== 'cancel') {
+      console.error('Delete failed', error);
+      ElMessage.error('删除失败');
+    }
+  }
+};
+
+/**
+ * Retry single provider AI solution
+ */
+const retrySingleProvider = async (result: any) => {
+  const questionNumber = currentAnnotationQuestion.value?.number;
+  if (!questionNumber) return;
+
+  const annotation = getAnnotation(questionNumber);
+
+  // Initialize retrying providers array if not exists
+  if (!annotation.retryingProviders) {
+    annotation.retryingProviders = [];
+  }
+
+  // Add provider to retrying list
+  annotation.retryingProviders.push(result.provider);
+
+  try {
+    const res = await axios.post("/api/exams/solve-question", {
+      examId: examData.value._id,
+      questionNumber: questionNumber,
+      questionContent: currentAnnotationQuestion.value.content,
+      providers: [result.provider], // Only retry this specific provider
+      includeImage: props.includeImage,
+      refresh: true,
+    });
+
+    // Find and update the result for this provider
+    const newResult = res.data?.find((r: any) => r.provider === result.provider);
+    if (newResult) {
+      // Update the existing result in the results array
+      const index = annotation.results?.findIndex((r: any) => r.provider === result.provider);
+      if (index !== undefined && index >= 0) {
+        annotation.results[index] = newResult;
+      }
+    }
+
+    // Reload history to get the latest data
+    await fetchAnnotationHistory(currentAnnotationQuestion.value);
+
+    // Update history count
+    questionHistoryCounts.value[questionNumber] = annotation.historyList?.length || 0;
+
+    if (newResult?.success) {
+      ElMessage.success(`${getProviderName(result.provider)} 重新生成成功`);
+    } else {
+      ElMessage.warning(`${getProviderName(result.provider)} 重新生成失败: ${newResult?.error || '未知错误'}`);
+    }
+  } catch (error: any) {
+    console.error('Retry failed', error);
+    ElMessage.error(`重新生成失败: ${error.response?.data?.message || error.message}`);
+  } finally {
+    // Remove provider from retrying list
+    annotation.retryingProviders = annotation.retryingProviders.filter((p: string) => p !== result.provider);
+  }
+};
+
+// Edit Answer Logic
+const editAnswerDialog = ref(false);
+const historyItemDialog = ref(false);
+const selectedHistoryItem = ref<any>(null);
+const currentQuestion = ref<any>(null);
+const tempAnswer = ref("");
+
+const editStandardAnswer = (question: any) => {
+  currentQuestion.value = question;
+  tempAnswer.value = question.standardAnswer || "";
+  editAnswerDialog.value = true;
+};
+
+const saveStandardAnswer = () => {
+  if (currentQuestion.value) {
+    currentQuestion.value.standardAnswer = tempAnswer.value;
+    editAnswerDialog.value = false;
+    ElMessage.success("答案已更新（请记得在主页面保存试卷）");
+  }
+};
+
+const applyAIAnswer = async (question: any, answer: string) => {
+  let finalAnswer = answer;
+  if (question.type === 'choice' || question.type === 'multiple_choice') {
+    finalAnswer = finalAnswer.replace(/[^a-zA-Z]/g, '').toUpperCase();
+    if (!finalAnswer && answer) finalAnswer = answer; // Fallback if filtered to empty
+  }
+  question.standardAnswer = finalAnswer;
+  
+  if (examData.value?._id) {
+    try {
+      await axios.put(`/api/exams/${examData.value._id}`, examData.value);
+      ElMessage.success("已采纳 AI 答案并自动保存");
+      emit("saved", examData.value);
+    } catch (error) {
+      console.error(error);
+      ElMessage.error("自动保存失败，请点击右上角手动保存");
+    }
+  } else {
+    ElMessage.success("已采纳 AI 答案");
+  }
+};
+
+const formatDate = (date: string) => {
+  if (!date) return "";
+  return dayjs(date).format("YYYY-MM-DD HH:mm:ss");
+};
+
+const checkIfCorrect = (res: any, question: any) => {
+  if (!res || !res.success || !question?.standardAnswer) return false;
+  return areAnswersEquivalent(res.answer, question.standardAnswer);
+};
+
+const showAddModel = ref(false);
+
+// Reset add model state when question changes
+watch(currentAnnotationQuestion, () => {
+  showAddModel.value = false;
+  selectedSingleModel.value = '';
+});
+
+const toggleReasoningExpand = (provider: string) => {
+  expandedReasoning.value[provider] = !expandedReasoning.value[provider];
+};
+
+// Edit Question Logic
+const editQuestionDialog = ref(false);
+const editingQuestion = ref<any>(null);
+const savingQuestion = ref(false);
+
+const editQuestion = (question: any) => {
+  // Create a deep copy to avoid modifying the original before saving
+  editingQuestion.value = {
+    ...question,
+    // Ensure all fields exist
+    number: question.number || 1,
+    type: question.type || 'essay',
+    maxScore: question.maxScore || 0,
+    content: question.content || '',
+    standardAnswer: question.standardAnswer || '',
+    remark: question.remark || '',
+  };
+  editQuestionDialog.value = true;
+};
+
+const saveQuestionEdit = async () => {
+  if (!editingQuestion.value || !examData.value?._id) return;
+
+  savingQuestion.value = true;
+  try {
+    // Find the question in the exam and update it
+    const questionIndex = examData.value.questions.findIndex(
+      (q: any) => q.number === editingQuestion.value.number
+    );
+
+    if (questionIndex !== -1) {
+      // Update the question with new values
+      Object.assign(examData.value.questions[questionIndex], {
+        number: editingQuestion.value.number,
+        type: editingQuestion.value.type,
+        maxScore: editingQuestion.value.maxScore,
+        content: editingQuestion.value.content,
+        standardAnswer: editingQuestion.value.standardAnswer,
+        remark: editingQuestion.value.remark,
+      });
+    }
+
+    // Save to backend
+    await axios.put(`/api/exams/${examData.value._id}`, examData.value);
+    ElMessage.success("题目修改已保存");
+    editQuestionDialog.value = false;
+    emit("saved", examData.value);
+
+    // Clear annotation cache for this question since content changed
+    if (questionAnnotations.value[editingQuestion.value.number]) {
+      questionAnnotations.value[editingQuestion.value.number].historyLoaded = false;
+    }
+  } catch (error) {
+    console.error(error);
+    ElMessage.error("保存失败");
+  } finally {
+    savingQuestion.value = false;
+  }
+};
+
+// AI Summary Dialog Logic
+const summaryDialogVisible = ref(false);
+const allQuestionsHistory = ref<Record<number, QuestionAnnotation>>({});
+const selectedSummaryQuestion = ref<number | null>(null);
+const loadingAllHistory = ref(false);
+const batchRefreshing = ref(false);
+const processingPending = ref(false);
+const loadingQuestionHistory = ref(false);
+const summaryExpandedReasoning = ref<Record<string, boolean>>({});
+
+// Summary detail tab state
+const summaryActiveTab = ref<'details' | 'statistics'>('details');
+
+// Statistics filters state
+interface StatisticsFilters {
+  questionType: 'all' | 'choice' | 'multiple_choice' | 'fill' | 'essay';
+  providers: string[];
+  correctnessRange: 'all' | 'high' | 'medium' | 'low';
+}
+const statisticsFilters = ref<StatisticsFilters>({
+  questionType: 'all',
+  providers: [],
+  correctnessRange: 'all'
+});
+
+// Expand state for question type groups
+const expandedQuestionTypes = ref<Record<string, boolean>>({});
+
+// Summary statistics
+interface SummaryStats {
+  total: number;
+  completed: number;
+  pending: number;
+  agreementRate: number;
+}
+
+const summaryStats = computed<SummaryStats>(() => {
+  const questions = filteredQuestions.value || [];
+  const total = questions.length;
+  let completed = 0;
+  let agreementSum = 0;
+  let agreementCount = 0;
+
+  questions.forEach((q: any) => {
+    const history = allQuestionsHistory.value[q.number];
+    if (history && history.historyList && history.historyList.length > 0) {
+      completed++;
+      // Calculate agreement rate for this question
+      if (history.historyStats && history.historyStats.length > 0) {
+        const maxCount = Math.max(...history.historyStats.map((s: any) => s.count));
+        const totalAnswers = history.historyList.length;
+        const agreementRate = (maxCount / totalAnswers) * 100;
+        agreementSum += agreementRate;
+        agreementCount++;
+      }
+    }
+  });
+
+  const agreementRate = agreementCount > 0 ? Math.round(agreementSum / agreementCount) : 0;
+
+  return {
+    total,
+    completed,
+    pending: total - completed,
+    agreementRate,
+  };
+});
+
+const getQuestionData = (questionNumber: number) => {
+  return filteredQuestions.value.find((q: any) => q.number === questionNumber);
+};
+
+// Statistics data structures for model analysis
+interface IncorrectQuestionDetail {
+  questionNumber: number;
+  questionContent: string;
+  aiAnswer: string;
+  standardAnswer: string;
+  provider: string;
+}
+
+interface ModelPerTypeStat {
+  provider: string;
+  providerLabel: string;
+  attemptCount: number;
+  correctCount: number;
+  incorrectCount: number;
+  correctnessRate: number;
+  incorrectQuestions: IncorrectQuestionDetail[];
+}
+
+interface QuestionTypeStatistics {
+  questionType: string;
+  questionTypeLabel: string;
+  totalAttempts: number;
+  modelStats: ModelPerTypeStat[];
+}
+
+interface OverallStatistics {
+  totalAttempts: number;
+  modelCoverage: number;
+  averageCorrectnessRate: number;
+  bestModel: string;
+  bestModelRate: number;
+  byQuestionType: QuestionTypeStatistics[];
+}
+
+/**
+ * Calculate overall statistics for model performance analysis
+ */
+const overallStatistics = computed((): OverallStatistics => {
+  const questions = filteredQuestions.value || [];
+  let totalAttempts = 0;
+  let totalCorrect = 0;
+  const modelSet = new Set<string>();
+
+  // Map: questionType -> provider -> stats
+  const typeModelMap = new Map<string, Map<string, {
+    attempts: number;
+    correct: number;
+    incorrect: IncorrectQuestionDetail[];
+  }>>();
+
+  questions.forEach((q: any) => {
+    const history = allQuestionsHistory.value[q.number];
+    if (!history?.historyList) return;
+
+    const qType = q.type || 'essay';
+    if (!typeModelMap.has(qType)) {
+      typeModelMap.set(qType, new Map());
+    }
+
+    history.historyList.forEach((h: any) => {
+      if (!h.success) return;
+
+      totalAttempts++;
+      modelSet.add(h.provider);
+
+      const isCorrect = q.standardAnswer && h.answer &&
+                       areAnswersEquivalent(h.answer, q.standardAnswer);
+
+      if (isCorrect) totalCorrect++;
+
+      const modelMap = typeModelMap.get(qType)!;
+      if (!modelMap.has(h.provider)) {
+        modelMap.set(h.provider, { attempts: 0, correct: 0, incorrect: [] });
+      }
+
+      const stats = modelMap.get(h.provider)!;
+      stats.attempts++;
+      if (isCorrect) {
+        stats.correct++;
+      } else if (q.standardAnswer) {
+        stats.incorrect.push({
+          questionNumber: q.number,
+          questionContent: (q.content || '').substring(0, 50) + '...',
+          aiAnswer: h.answer,
+          standardAnswer: q.standardAnswer,
+          provider: h.provider
+        });
+      }
+    });
+  });
+
+  // Build result by question type
+  const byQuestionType: QuestionTypeStatistics[] = [];
+
+  for (const [qType, modelMap] of typeModelMap.entries()) {
+    const modelStats: ModelPerTypeStat[] = [];
+
+    for (const [provider, stats] of modelMap.entries()) {
+      modelStats.push({
+        provider,
+        providerLabel: getProviderName(provider),
+        attemptCount: stats.attempts,
+        correctCount: stats.correct,
+        incorrectCount: stats.incorrect.length,
+        correctnessRate: stats.attempts > 0 ? Math.round((stats.correct / stats.attempts) * 100) : 0,
+        incorrectQuestions: stats.incorrect
+      });
+    }
+
+    modelStats.sort((a, b) => b.correctnessRate - a.correctnessRate);
+
+    byQuestionType.push({
+      questionType: qType,
+      questionTypeLabel: getQuestionTypeLabel(qType),
+      totalAttempts: modelStats.reduce((sum, m) => sum + m.attemptCount, 0),
+      modelStats
+    });
+  }
+
+  // Find best model
+  const modelPerformance = new Map<string, { attempts: number; correct: number }>();
+  for (const modelMap of typeModelMap.values()) {
+    for (const [provider, stats] of modelMap.entries()) {
+      if (!modelPerformance.has(provider)) {
+        modelPerformance.set(provider, { attempts: 0, correct: 0 });
+      }
+      const perf = modelPerformance.get(provider)!;
+      perf.attempts += stats.attempts;
+      perf.correct += stats.correct;
+    }
+  }
+
+  let bestModel = '';
+  let bestRate = -1;
+  for (const [provider, perf] of modelPerformance.entries()) {
+    const rate = perf.attempts > 0 ? perf.correct / perf.attempts : 0;
+    if (rate > bestRate) {
+      bestRate = rate;
+      bestModel = provider;
+    }
+  }
+
+  return {
+    totalAttempts,
+    modelCoverage: modelSet.size > 0 ? 100 : 0,
+    averageCorrectnessRate: totalAttempts > 0 ? Math.round((totalCorrect / totalAttempts) * 100) : 0,
+    bestModel: bestModel ? getProviderName(bestModel) : '-',
+    bestModelRate: Math.round(bestRate * 100),
+    byQuestionType
+  };
+});
+
+/**
+ * Filtered statistics based on user selection
+ */
+const filteredStatistics = computed(() => {
+  let types = overallStatistics.value.byQuestionType;
+  const filters = statisticsFilters.value;
+
+  // Filter by question type
+  if (filters.questionType !== 'all') {
+    types = types.filter(t => t.questionType === filters.questionType);
+  }
+
+  // Filter by providers
+  if (filters.providers.length > 0) {
+    types = types.map(t => ({
+      ...t,
+      modelStats: t.modelStats.filter(m => filters.providers.includes(m.provider))
+    })).filter(t => t.modelStats.length > 0);
+  }
+
+  // Filter by correctness range
+  if (filters.correctnessRange !== 'all') {
+    const ranges: Record<string, [number, number]> = { high: [80, 100], medium: [50, 79], low: [0, 49] };
+    const [min, max] = ranges[filters.correctnessRange] || [0, 100];
+
+    types = types.map(t => ({
+      ...t,
+      modelStats: t.modelStats.filter(m => m.correctnessRate >= min && m.correctnessRate <= max)
+    })).filter(t => t.modelStats.length > 0);
+  }
+
+  return {
+    ...overallStatistics.value,
+    byQuestionType: types
+  };
+});
+
+/**
+ * Available providers for filter dropdown
+ */
+const availableProviders = computed(() => {
+  const providers = new Set<string>();
+  Object.values(allQuestionsHistory.value).forEach(history => {
+    history?.historyList?.forEach((h: any) => {
+      if (h.provider) providers.add(h.provider);
+    });
+  });
+  return Array.from(providers).map(p => ({
+    value: p,
+    label: getProviderName(p)
+  }));
+});
+
+/**
+ * Toggle expand state for question type group
+ */
+const toggleQuestionTypeExpand = (questionType: string) => {
+  expandedQuestionTypes.value[questionType] = !expandedQuestionTypes.value[questionType];
+};
+
+/**
+ * Show incorrect questions for a model
+ * Switches to details tab and selects the first incorrect question
+ */
+const showIncorrectQuestions = (modelStat: ModelPerTypeStat) => {
+  if (modelStat.incorrectQuestions.length > 0) {
+    const firstQ = modelStat.incorrectQuestions[0];
+    if (firstQ) {
+      selectedSummaryQuestion.value = firstQ.questionNumber;
+      summaryActiveTab.value = 'details';
+    }
+  }
+};
+
+const getQuestionSummaryStatus = (questionNumber: number): 'success' | 'partial' | 'pending' => {
+  const history = allQuestionsHistory.value[questionNumber];
+  if (!history || !history.historyList || history.historyList.length === 0) {
+    return 'pending';
+  }
+  // Check if all providers succeeded
+  const allSuccess = history.results?.every((r: any) => r.success);
+  return allSuccess ? 'success' : 'partial';
+};
+
+const openSummaryDialog = async () => {
+  summaryDialogVisible.value = true;
+  // Select first question by default
+  if (selectedSummaryQuestion.value === null && filteredQuestions.value.length > 0) {
+    selectedSummaryQuestion.value = filteredQuestions.value[0].number;
+  }
+};
+
+const loadAllQuestionsHistory = async () => {
+  if (!examData.value?._id) return;
+
+  loadingAllHistory.value = true;
+  try {
+    const questions = filteredQuestions.value || [];
+    const promises = questions.map(async (q: any) => {
+      try {
+        const res = await axios.get(
+          `/api/exams/${examData.value._id}/questions/${q.number}/history`
+        );
+        const historyList = res.data.history || [];
+        const historyStats = res.data.agreementStats || [];
+
+        // Get latest result per provider
+        const latestByProvider = new Map<string, any>();
+        historyList.forEach((h: any) => {
+          if (!latestByProvider.has(h.provider) || new Date(h.createdAt) > new Date(latestByProvider.get(h.provider).createdAt)) {
+            latestByProvider.set(h.provider, h);
+          }
+        });
+
+        allQuestionsHistory.value[q.number] = {
+          expanded: false,
+          loading: false,
+          loadingHistory: false,
+          results: Array.from(latestByProvider.values()),
+          historyList,
+          historyStats,
+          historyLoaded: true,
+        };
+      } catch (error) {
+        console.error(`Failed to load history for question ${q.number}`, error);
+        allQuestionsHistory.value[q.number] = {
+          expanded: false,
+          loading: false,
+          loadingHistory: false,
+          results: [],
+          historyList: [],
+          historyStats: [],
+          historyLoaded: true,
+        };
+      }
+    });
+
+    await Promise.allSettled(promises);
+  } catch (error) {
+    console.error("Failed to load all questions history", error);
+    ElMessage.error("加载 AI 批注失败");
+  } finally {
+    loadingAllHistory.value = false;
+  }
+};
+
+const refreshAllQuestions = async () => {
+  if (!examData.value?._id) return;
+
+  batchRefreshing.value = true;
+  try {
+    const questions = filteredQuestions.value || [];
+    const maxConcurrency = 3;
+    let currentIndex = 0;
+
+    const processNext = async (): Promise<void> => {
+      if (currentIndex >= questions.length) return;
+
+      const question = questions[currentIndex++];
+      const questionNumber = question.number;
+
+      // Mark as loading
+      if (allQuestionsHistory.value[questionNumber]) {
+        allQuestionsHistory.value[questionNumber].loading = true;
+      }
+
+      try {
+        await axios.post("/api/exams/solve-question", {
+          examId: examData.value._id,
+          questionNumber: questionNumber,
+          questionContent: question.content,
+          providers: props.selectedModels,
+          includeImage: props.includeImage,
+          refresh: true,
+        });
+
+        // Update the question's history
+        const historyRes = await axios.get(
+          `/api/exams/${examData.value._id}/questions/${questionNumber}/history`
+        );
+
+        const historyList = historyRes.data.history || [];
+        const historyStats = historyRes.data.agreementStats || [];
+
+        const latestByProvider = new Map<string, any>();
+        historyList.forEach((h: any) => {
+          if (!latestByProvider.has(h.provider) || new Date(h.createdAt) > new Date(latestByProvider.get(h.provider).createdAt)) {
+            latestByProvider.set(h.provider, h);
+          }
+        });
+
+        allQuestionsHistory.value[questionNumber] = {
+          expanded: false,
+          loading: false,
+          loadingHistory: false,
+          results: Array.from(latestByProvider.values()),
+          historyList,
+          historyStats,
+          historyLoaded: true,
+        };
+
+        // Update the history count
+        questionHistoryCounts.value[questionNumber] = historyList.length;
+      } catch (error) {
+        console.error(`Failed to refresh question ${questionNumber}`, error);
+      } finally {
+        if (allQuestionsHistory.value[questionNumber]) {
+          allQuestionsHistory.value[questionNumber].loading = false;
+        }
+      }
+
+      // Process next if within concurrency limit
+      if (currentIndex < questions.length) {
+        await processNext();
+      }
+    };
+
+    // Start initial batch
+    const initialBatch = [];
+    for (let i = 0; i < Math.min(maxConcurrency, questions.length); i++) {
+      initialBatch.push(processNext());
+    }
+    await Promise.all(initialBatch);
+
+    ElMessage.success("批量刷新完成");
+  } catch (error) {
+    console.error("Batch refresh failed", error);
+    ElMessage.error("批量刷新失败");
+  } finally {
+    batchRefreshing.value = false;
+  }
+};
+
+/**
+ * Process only questions without existing AI records.
+ * Skips questions that already have history and processes pending questions one by one.
+ */
+const processPendingOnly = async () => {
+  if (!examData.value?._id) return;
+
+  processingPending.value = true;
+  try {
+    const questions = filteredQuestions.value || [];
+
+    // Find questions without AI records
+    const pendingQuestions = questions.filter((q: any) => {
+      return getQuestionHistoryCount(q.number) === 0;
+    });
+
+    if (pendingQuestions.length === 0) {
+      ElMessage.info("没有需要处理的新题目");
+      return;
+    }
+
+    let processed = 0;
+    let failed = 0;
+
+    // Process each pending question serially
+    for (const question of pendingQuestions) {
+      const questionNumber = question.number;
+
+      // Auto-select the current question in the summary dialog
+      selectedSummaryQuestion.value = questionNumber;
+
+      // Mark as loading
+      if (!allQuestionsHistory.value[questionNumber]) {
+        allQuestionsHistory.value[questionNumber] = {
+          expanded: false,
+          loading: false,
+          loadingHistory: false,
+          results: [],
+          historyList: [],
+          historyStats: [],
+          historyLoaded: false,
+        };
+      }
+      allQuestionsHistory.value[questionNumber].loading = true;
+
+      try {
+        // Trigger AI solving
+        await axios.post("/api/exams/solve-question", {
+          examId: examData.value._id,
+          questionNumber: questionNumber,
+          questionContent: question.content,
+          providers: props.selectedModels,
+          includeImage: props.includeImage,
+          refresh: true,
+        });
+
+        // Fetch updated history
+        const historyRes = await axios.get(
+          `/api/exams/${examData.value._id}/questions/${questionNumber}/history`
+        );
+
+        const historyList = historyRes.data.history || [];
+        const historyStats = historyRes.data.agreementStats || [];
+
+        const latestByProvider = new Map<string, any>();
+        historyList.forEach((h: any) => {
+          if (!latestByProvider.has(h.provider) || new Date(h.createdAt) > new Date(latestByProvider.get(h.provider).createdAt)) {
+            latestByProvider.set(h.provider, h);
+          }
+        });
+
+        allQuestionsHistory.value[questionNumber] = {
+          expanded: false,
+          loading: false,
+          loadingHistory: false,
+          results: Array.from(latestByProvider.values()),
+          historyList,
+          historyStats,
+          historyLoaded: true,
+        };
+
+        // Update the history count
+        questionHistoryCounts.value[questionNumber] = historyList.length;
+        processed++;
+      } catch (error) {
+        console.error(`Failed to process question ${questionNumber}`, error);
+        failed++;
+        allQuestionsHistory.value[questionNumber].loading = false;
+      }
+
+      // Add delay to avoid API rate limiting
+      await new Promise(resolve => setTimeout(resolve, 1000));
+    }
+
+    ElMessage.success(
+      `新题目处理完成: 成功 ${processed} 道${failed > 0 ? `, 失败 ${failed} 道` : ''}`
+    );
+  } catch (error) {
+    console.error("Process pending failed", error);
+    ElMessage.error("处理新题目失败");
+  } finally {
+    processingPending.value = false;
+  }
+};
+
+const toggleSummaryReasoning = (provider: string) => {
+  summaryExpandedReasoning.value[provider] = !summaryExpandedReasoning.value[provider];
+};
+
+// Get consistency info for a question (for the question list)
+interface ConsistencyInfo {
+  rate: number;
+  topAnswer: string;
+  topCount: number;
+}
+
+const getQuestionConsistencyInfo = (questionNumber: number): ConsistencyInfo | null => {
+  const history = allQuestionsHistory.value[questionNumber];
+  if (!history || !history.historyStats || history.historyStats.length === 0) {
+    return null;
+  }
+
+  const stats = history.historyStats;
+  const topStat = stats[0]; // Already sorted by count desc
+  const totalCount = history.historyList.length;
+  const rate = Math.round((topStat.count / totalCount) * 100);
+
+  return {
+    rate,
+    topAnswer: topStat.answer || '(空)',
+    topCount: topStat.count,
+  };
+};
+
+// Edit Question Remark Dialog
+const editRemarkDialog = ref(false);
+const editingRemarkQuestion = ref<any>(null);
+const tempRemark = ref("");
+const savingRemark = ref(false);
+
+// Edit AI History Record Dialog
+const editHistoryDialog = ref(false);
+const editingHistoryItem = ref<any>(null);
+const savingHistoryItem = ref(false);
+
+const editQuestionRemark = (question: any) => {
+  editingRemarkQuestion.value = question;
+  tempRemark.value = question.remark || "";
+  editRemarkDialog.value = true;
+};
+
+const saveQuestionRemark = async () => {
+  if (!editingRemarkQuestion.value || !examData.value?._id) return;
+
+  savingRemark.value = true;
+  try {
+    // Update the question's remark
+    editingRemarkQuestion.value.remark = tempRemark.value;
+
+    // Save to backend
+    await axios.put(`/api/exams/${examData.value._id}`, examData.value);
+    ElMessage.success("备注已保存");
+    editRemarkDialog.value = false;
+    emit("saved", examData.value);
+  } catch (error) {
+    console.error(error);
+    ElMessage.error("保存失败");
+  } finally {
+    savingRemark.value = false;
+  }
+};
+
+/**
+ * Delete all AI solution records for a specific question
+ */
+const deleteQuestionSolutions = async (questionNumber: number) => {
+  if (!examData.value?._id) return;
+
+  try {
+    await ElMessageBox.confirm(
+      `确定要清空第 ${questionNumber} 题的所有 AI 答题记录吗？此操作不可恢复。`,
+      '确认删除',
+      {
+        confirmButtonText: '确定删除',
+        cancelButtonText: '取消',
+        type: 'warning',
+        confirmButtonClass: 'el-button--danger',
+      }
+    );
+
+    await axios.delete(`/api/exams/${examData.value._id}/questions/${questionNumber}/solutions`);
+
+    // Update local state
+    allQuestionsHistory.value[questionNumber] = {
+      expanded: false,
+      loading: false,
+      loadingHistory: false,
+      results: [],
+      historyList: [],
+      historyStats: [],
+      historyLoaded: true,
+    };
+    questionHistoryCounts.value[questionNumber] = 0;
+
+    ElMessage.success('AI 记录已清空');
+  } catch (error: any) {
+    if (error !== 'cancel') {
+      console.error('Delete failed', error);
+      ElMessage.error('删除失败');
+    }
+  }
+};
+
+/**
+ * Delete all AI solution records for the entire exam
+ */
+const deleteAllExamSolutions = async () => {
+  if (!examData.value?._id) return;
+
+  try {
+    await ElMessageBox.confirm(
+      `确定要清空当前试卷的所有 AI 答题记录吗？此操作不可恢复。`,
+      '确认删除',
+      {
+        confirmButtonText: '确定删除',
+        cancelButtonText: '取消',
+        type: 'warning',
+        confirmButtonClass: 'el-button--danger',
+      }
+    );
+
+    await axios.delete(`/api/exams/${examData.value._id}/solutions`);
+
+    // Reset all history
+    for (const question of filteredQuestions.value) {
+      const qNumber = (question as any).number;
+      allQuestionsHistory.value[qNumber] = {
+        expanded: false,
+        loading: false,
+        loadingHistory: false,
+        results: [],
+        historyList: [],
+        historyStats: [],
+        historyLoaded: true,
+      };
+      questionHistoryCounts.value[qNumber] = 0;
+    }
+
+    ElMessage.success('所有 AI 记录已清空');
+  } catch (error: any) {
+    if (error !== 'cancel') {
+      console.error('Delete failed', error);
+      ElMessage.error('删除失败');
+    }
+  }
+};
+
+// Watch for selected question changes to trigger loading if needed
+watch(selectedSummaryQuestion, async (newVal) => {
+  if (newVal !== null && allQuestionsHistory.value[newVal]?.historyLoaded) {
+    // Already loaded, nothing to do
+  }
+});
+
+// Load history counts for all questions on mount
+const loadAllHistoryCounts = async () => {
+  if (!examData.value?._id) return;
+
+  try {
+    // Fetch all questions' history counts in parallel
+    const questions = examData.value.questions || [];
+    const countPromises = questions.map(async (q: any) => {
+      try {
+        const res = await axios.get(
+          `/api/exams/${examData.value._id}/questions/${q.number}/history`
+        );
+        const historyList = res.data.history || [];
+        questionHistoryCounts.value[q.number] = historyList.length;
+      } catch {
+        questionHistoryCounts.value[q.number] = 0;
+      }
+    });
+
+    await Promise.allSettled(countPromises);
+  } catch (error) {
+    console.error("Failed to load history counts", error);
+  }
+};
+
+// Load history counts when exam data changes
+watch(() => examData.value, () => {
+  if (examData.value?._id) {
+    loadAllHistoryCounts();
+  }
+}, { immediate: true });
+
+// Also load on mount for safety
+onMounted(() => {
+  if (examData.value?._id) {
+    loadAllHistoryCounts();
+  }
+});
+</script>
+
+<style scoped>
+.exam-preview-container {
+  font-family: "Times New Roman", "SimSun", serif;
+}
+
+.exam-preview-wrapper {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.exam-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.question-item {
+  page-break-inside: avoid;
+  position: relative;
+}
+
+.question-item.has-annotation {
+  background: linear-gradient(to right, #f1f5f9 0%, transparent 100%);
+  border-radius: 6px;
+  padding-left: 12px;
+  padding-right: 8px;
+}
+
+.question-content :deep(p) {
+  margin-bottom: 0.4rem;
+}
+
+.score-input {
+  min-width: 80px;
+}
+
+.score-input :deep(.el-input-group__append) {
+  padding: 0 6px;
+}
+
+/* Annotation Button Styles */
+.annotation-btn {
+  position: relative;
+  transition: all 0.2s ease;
+  padding: 4px 8px;
+}
+
+.annotation-btn.active-annotation {
+  color: #4f46e5;
+  font-weight: 600;
+  background: #eef2ff;
+  border-radius: 4px;
+}
+
+.annotation-btn.active-annotation::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 16px;
+  background: #4f46e5;
+  border-radius: 2px;
+}
+
+/* Annotation Panel Styles */
+.annotation-panel {
+  position: sticky;
+  top: 1.5rem;
+  border-left: 2px solid #e5e7eb;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.annotation-panel.panel-empty {
+  opacity: 0.6;
+  border-left-color: #f3f4f6;
+  border-left-style: dashed;
+}
+
+.panel-content {
+  min-height: 320px;
+}
+
+.panel-header {
+  background: #fff;
+}
+
+.panel-body {
+  background: #fafafa;
+}
+
+/* Compact Tabs Styling */
+.compact-tabs :deep(.el-tabs__header) {
+  margin: 0;
+}
+
+.compact-tabs :deep(.el-tabs__nav-wrap::after) {
+  display: none;
+}
+
+.compact-tabs :deep(.el-tabs__item) {
+  font-size: 12px;
+  padding: 0 12px;
+  height: 28px;
+  line-height: 28px;
+}
+
+.compact-tabs :deep(.el-tabs__active-bar) {
+  height: 2px;
+}
+
+/* Annotation Card Styles */
+.annotation-card {
+  transition: all 0.15s ease;
+  font-size: 12px;
+}
+
+.annotation-card:hover {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+/* Arrow Rotation for Expanded Reasoning */
+.rotate-90 {
+  transform: rotate(90deg);
+  transition: transform 0.2s ease;
+}
+
+/* Empty State */
+.empty-state {
+  border-left: 2px dashed #e5e7eb;
+  background: linear-gradient(to bottom, #fafafa, #fff);
+}
+
+/* Responsive Design */
+@media (max-width: 1280px) {
+  .exam-preview-wrapper {
+    flex-direction: column;
+  }
+
+  .annotation-panel {
+    width: 100% !important;
+    max-width: 500px;
+    margin: 0 auto;
+    position: static;
+    max-height: 500px;
+  }
+}
+
+@media (max-width: 768px) {
+  .exam-content {
+    padding: 1rem;
+  }
+
+  .annotation-panel {
+    margin-top: 1rem;
+  }
+}
+
+/* Scrollbar Styling - More Compact */
+.annotation-panel::-webkit-scrollbar,
+.panel-body::-webkit-scrollbar,
+.overflow-y-auto::-webkit-scrollbar {
+  width: 4px;
+}
+
+.annotation-panel::-webkit-scrollbar-track,
+.panel-body::-webkit-scrollbar-track,
+.overflow-y-auto::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 2px;
+}
+
+.annotation-panel::-webkit-scrollbar-thumb,
+.panel-body::-webkit-scrollbar-thumb,
+.overflow-y-auto::-webkit-scrollbar-thumb {
+  background: #d1d5db;
+  border-radius: 2px;
+}
+
+.annotation-panel::-webkit-scrollbar-thumb:hover,
+.panel-body::-webkit-scrollbar-thumb:hover,
+.overflow-y-auto::-webkit-scrollbar-thumb:hover {
+  background: #9ca3af;
+}
+
+/* Remove unnecessary margins from Element Plus components in compact view */
+.panel-body :deep(.el-card__body) {
+  padding: 0.75rem;
+}
+
+.panel-body :deep(.el-button--small) {
+  padding: 4px 8px;
+  font-size: 11px;
+}
+
+.panel-body :deep(.el-tag--small) {
+  font-size: 10px;
+  height: 18px;
+  line-height: 18px;
+  padding: 0 6px;
+}
+
+/* AI Summary Dialog Styles */
+.question-list-item {
+  transition: all 0.2s ease;
+}
+
+.question-list-item:hover {
+  border-color: #c7d2fe !important;
+}
+
+.ai-result-card {
+  transition: all 0.15s ease;
+}
+
+.ai-result-card:hover {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.agent-dialog :deep(.el-dialog) {
+  display: flex;
+  flex-direction: column;
+  margin-top: 5vh !important;
+}
+
+.agent-dialog :deep(.el-dialog.is-fullscreen) {
+  margin-top: 0 !important;
+}
+
+.agent-dialog :deep(.el-dialog__body) {
+  flex: 1;
+  overflow: hidden;
+  padding: 15px 20px;
+}
+
+.agent-dialog :deep(.el-dialog__header) {
+  margin-right: 0;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #f3f4f6;
+}
+</style>

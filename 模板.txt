@@ -1,0 +1,136 @@
+
+\documentclass{article}%ForLaTeX2e
+\usepackage{iclr_conference,times}
+
+%Optionalmathcommandsfromhttps://github.com/goodfeli/dlbook_notation.
+\input{math_commands.tex}
+
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{CJK}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{minted}
+\usepackage{lipsum}
+\usepackage{listings}
+
+% define AIbox
+\usepackage[most]{tcolorbox}
+\usepackage{float}
+\usepackage{xspace}
+\tcbset{
+  aibox/.style={
+    width=474.18663pt,
+    top=10pt,
+    colback=white,
+    colframe=black,
+    colbacktitle=black,
+    enhanced,
+    center,
+    attach boxed title to top left={yshift=-0.1in,xshift=0.15in},
+    boxed title style={boxrule=0pt,colframe=white,},
+  }
+}
+\newtcolorbox{AIbox}[2][]{aibox,title=#2,#1}
+
+\title{Final Project [Use your own title] }
+
+%Authorsmustnotappearinthesubmittedversion.Theyshouldbehidden
+%aslongasthe\iclrfinalcopymacroremainscommentedoutbelow.
+%Non-anonymoussubmissionswillberejectedwithoutreview.
+
+\author{Your name and id\\
+Your institute\\
+Shenzhen, China\\
+% Pittsburgh,PA15213,USA\\
+\texttt{your email}\\
+}
+
+
+
+
+
+
+\newcommand{\fix}{\marginpar{FIX}}
+\newcommand{\new}{\marginpar{NEW}}
+
+%\iclrfinalcopy%Uncommentforcamera-readyversion,butNOTforsubmission.
+\iclrfinalcopy
+
+\begin{document}
+\begin{CJK}{UTF8}{gbsn}
+
+\maketitle
+
+\begin{abstract}
+
+\textbf{ You could modify any format as you want and add anything if you think it is necessary.  Be concise and say something that matters.
+}
+\end{abstract}
+
+
+\section{Introduction}
+
+\paragraph{What is your research topic} \lipsum[1]
+
+\paragraph{Why the task is important} \lipsum[1]
+
+\paragraph{What you did and what you achieved} \lipsum[3]
+
+
+\section{Related work}
+
+Related work in this field
+\lipsum[3]
+
+\section{Task}
+\subsection{Evaluation}
+\lipsum[3]
+\subsection{Method}
+\lipsum[3]
+
+\section{EXPERIMENT SETTING}
+
+\lipsum[3]
+
+\section{Result Analysis}
+
+\subsection{Quantitative evaluations}
+
+
+\subsection{Case study}
+
+\lipsum[3]
+
+\section{Conclusion}
+
+Some insights or lessons learned
+
+
+
+\newpage
+
+% not counted into the six-page limit.
+
+\section*{Division of tasks}
+If it is a team task, please be sure to clearly write down the division of labor, which is \textbf{very important} for grading and assessment. 
+\begin{itemize}
+    \item Student A:
+    \item Student B:
+    \item ...
+\end{itemize}
+
+\section*{Acknowledgment}
+
+See details in \url{https://nlp-course-cuhksz.github.io/}.
+
+
+\bibliography{iclr_conference}
+\bibliographystyle{iclr_conference}
+
+% \appendix
+% \section{Appendix}
+
+\end{CJK}
+\end{document}

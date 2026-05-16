@@ -1,0 +1,619 @@
+﻿[
+  {
+    "RealCount": 0,
+    "More": null,
+    "SID": "rBf-2b7f3v2yI810ji1aRFz-2b97ORgQMay5rsaJU-2fIX-2f-2b5oOz1tw-2bLwGlFeOGc5G-2bzT8Y1k5Xq0zsHBgx1UtoRPwnRELhsyUokv-2f0MKzdDy7o8-3d",
+    "ID": "00000000-0000-0000-0000-000000000000",
+    "Subject": 30,
+    "Cate": 1,
+    "CateName": "选择题",
+    "Label": "（2022•河南模拟）",
+    "LabelReportID": null,
+    "ParentID": null,
+    "ParentSID": null,
+    "ParentContent": "",
+    "Content": "已知函数f（x）=ax<sup>3</sup>+bsinx+3，若f（m）=1，则f（-m）=（　　）",
+    "Options": [
+      "-1",
+      "2",
+      "5",
+      "7"
+    ],
+    "Points": [
+      {
+        "Key": "322126",
+        "Value": "函数奇偶性的性质与判断"
+      },
+      {
+        "Key": "32212D",
+        "Value": "函数的值"
+      }
+    ],
+    "Topics": [
+      {
+        "Key": "11",
+        "Value": "计算题"
+      },
+      {
+        "Key": "34",
+        "Value": "方程思想"
+      },
+      {
+        "Key": "35",
+        "Value": "转化思想"
+      },
+      {
+        "Key": "49",
+        "Value": "综合法"
+      },
+      {
+        "Key": "51",
+        "Value": "函数的性质及应用"
+      },
+      {
+        "Key": "65",
+        "Value": "数学运算"
+      }
+    ],
+    "Analyse": "根据题意，令g（x）=ax<sup>3</sup>+bsinx,利用函数奇偶性计算作答．",
+    "Method": "解：根据题意，设g（x）=f（x）-3=ax<sup>3</sup>+bsinx,<br />则g（-x）=a（-x）<sup>3</sup>+bsin（-x）=-ax<sup>3</sup>-bsinx=-g（x），即函数g（x）是奇函数，<br />f（x）=g（x）+3，则f（m）+f（-m）=g（m）+3+g（-m）+3=6，<br />而f（m）=1，则f（-m）=5．<br />故选：C．",
+    "Discuss": "本题考查函数奇偶性的性质以及应用，涉及函数值的计算，属于基础题．",
+    "Answers": [
+      "2"
+    ],
+    "DisplayAnswer": "C",
+    "QuesFiles": [],
+    "QuesChilds": [],
+    "Degree": 0.8,
+    "RC": 0.0,
+    "Date": "2024-06-05T00:00:00",
+    "Seq": 0,
+    "Score": 0.0
+  },
+  {
+    "RealCount": 0,
+    "More": null,
+    "SID": "rBf-2b7f3v2yI810ji1aRFz-2b97ORgQMay5rsaJU-2fIX-2f-2b5KdB75JRFxT5U0YvxwA4TipAERjJbXVYKy4qgVukAfUWPgFKFEa6i6o2eLsxwz6Hc-3d",
+    "ID": "00000000-0000-0000-0000-000000000000",
+    "Subject": 30,
+    "Cate": 1,
+    "CateName": "选择题",
+    "Label": "（2022•杭州模拟）",
+    "LabelReportID": null,
+    "ParentID": null,
+    "ParentSID": null,
+    "ParentContent": "",
+    "Content": "已知角α的终边经过点P（3，-4），那么tan（π+α）的值为（　　）",
+    "Options": [
+      "$-\\frac{3}{4}$",
+      "$-\\frac{4}{3}$",
+      "$-\\frac{4}{5}$",
+      "$\\frac{4}{3}$"
+    ],
+    "Points": [
+      {
+        "Key": "3223211",
+        "Value": "任意角的三角函数的定义"
+      }
+    ],
+    "Topics": [
+      {
+        "Key": "35",
+        "Value": "转化思想"
+      },
+      {
+        "Key": "49",
+        "Value": "综合法"
+      },
+      {
+        "Key": "56",
+        "Value": "三角函数的求值"
+      },
+      {
+        "Key": "65",
+        "Value": "数学运算"
+      }
+    ],
+    "Analyse": "由题意，根据任意角三角函数定义，结合诱导公式，可得答案．",
+    "Method": "解：由题意，$tanα=\\frac{-4}{3}$，<br />所以$tan（π+α）=tanα=-\\frac{4}{3}$．<br />故选：B．",
+    "Discuss": "本题主要考查任意角的三角函数以及诱导公式的应用，属于基础题．",
+    "Answers": [
+      "1"
+    ],
+    "DisplayAnswer": "B",
+    "QuesFiles": [],
+    "QuesChilds": [],
+    "Degree": 0.7,
+    "RC": 0.0,
+    "Date": "2024-06-01T00:00:00",
+    "Seq": 0,
+    "Score": 0.0
+  },
+  {
+    "RealCount": 0,
+    "More": null,
+    "SID": "rBf-2b7f3v2yI810ji1aRFz-2b97ORgQMay5rsaJU-2fIX-2f-2b60aeiLCfcpwdTsJ6BRuyMX1-2fD-2f15vmvDgcNyWR7RwqSKQT8TbdqO-2bKRY-2fu0sKTHH8-3d",
+    "ID": "00000000-0000-0000-0000-000000000000",
+    "Subject": 30,
+    "Cate": 3,
+    "CateName": "多选题",
+    "Label": "（2022•杭州模拟）",
+    "LabelReportID": null,
+    "ParentID": null,
+    "ParentSID": null,
+    "ParentContent": "",
+    "Content": "<img alt=\"菁优网\" src=\"http://img.jyeoo.net/quiz/images/svg/202405/599/2043a0e7.png\" style=\"vertical-align:middle;FLOAT:right;\" />函数y=f（x）的导函数y=f'（x）的图像如图所示，则（　　）",
+    "Options": [
+      "-3是函数y=f（x）的极值点",
+      "-1是函数y=f（x）的极小值点",
+      "y=f（x）在区间（-3，1）上单调递增",
+      "-2是函数y=f（x）的极大值点"
+    ],
+    "Points": [
+      {
+        "Key": "322633",
+        "Value": "利用导数研究函数的极值"
+      },
+      {
+        "Key": "322631",
+        "Value": "利用导数研究函数的单调性"
+      }
+    ],
+    "Topics": [
+      {
+        "Key": "31",
+        "Value": "数形结合"
+      },
+      {
+        "Key": "44",
+        "Value": "数形结合法"
+      },
+      {
+        "Key": "53",
+        "Value": "导数的综合应用"
+      },
+      {
+        "Key": "62",
+        "Value": "逻辑推理"
+      }
+    ],
+    "Analyse": "由图像判断函数的单调区间，从而可得极值点，再逐项判断即可得解．",
+    "Method": "解：由图像可得，当x∈（-∞，-3）时，f'（x）＜0，当x∈（-3，+∞）时，f'（x）≥0，<br />所以f（x）在（-∞，-3）上单调递减，在（-3，+∞）上单调递增，<br />故-3是函数y=f（x）的极值点，-2、-1不是函数y=f（x）的极值点，<br />所以选项AC正确，BD错误．<br />故选：AC．",
+    "Discuss": "本题主要考查利用导数研究函数的单调性与极值，考查逻辑推理能力，属于基础题．",
+    "Answers": [
+      "0",
+      "2"
+    ],
+    "DisplayAnswer": "AC",
+    "QuesFiles": [],
+    "QuesChilds": [],
+    "Degree": 0.7,
+    "RC": 0.0,
+    "Date": "2024-05-30T00:00:00",
+    "Seq": 0,
+    "Score": 0.0
+  },
+  {
+    "RealCount": 0,
+    "More": null,
+    "SID": "rBf-2b7f3v2yI810ji1aRFz-2b97ORgQMay5rsaJU-2fIX-2f-2b7IwxrvUCGRC70gHBorikARWJrazZh6WbRBwJpn5a-2b3gK6wZniTudNsZPIrU1GGqJU-3d",
+    "ID": "00000000-0000-0000-0000-000000000000",
+    "Subject": 30,
+    "Cate": 3,
+    "CateName": "多选题",
+    "Label": "（2022•杭州模拟）",
+    "LabelReportID": null,
+    "ParentID": null,
+    "ParentSID": null,
+    "ParentContent": "",
+    "Content": "已知a+a<sup>-1</sup>=3，则下列选项中正确的有（　　）",
+    "Options": [
+      "a<sup>2</sup>+a<sup>-2</sup>=7",
+      "${a^{\\frac{1}{2}}}-{a^{-\\frac{1}{2}}}=±1$",
+      "${a^{\\frac{1}{2}}}+{a^{-\\frac{1}{2}}}=±\\sqrt{5}$",
+      "${a^{\\frac{3}{2}}}+{a^{-\\frac{3}{2}}}=2\\sqrt{5}$"
+    ],
+    "Points": [
+      {
+        "Key": "322221",
+        "Value": "有理数指数幂及根式"
+      }
+    ],
+    "Topics": [
+      {
+        "Key": "33",
+        "Value": "函数思想"
+      },
+      {
+        "Key": "49",
+        "Value": "综合法"
+      },
+      {
+        "Key": "51",
+        "Value": "函数的性质及应用"
+      },
+      {
+        "Key": "65",
+        "Value": "数学运算"
+      }
+    ],
+    "Analyse": "A选项，对a+a<sup>-1</sup>=3两边平方可得结果；B选项，先计算${（{a^{\\frac{1}{2}}}-{a^{-\\frac{1}{2}}}）^2}=1$，开方即可；C选项，先计算${（{a^{\\frac{1}{2}}}+{a^{-\\frac{1}{2}}}）^2}=5$，再结合${a^{\\frac{1}{2}}}＞0，{a^{-\\frac{1}{2}}}＞0$，开方求出答案；D选项，使用立方和即可求解．",
+    "Method": "解：a+a<sup>-1</sup>=3两边平方得：（a+a<sup>-1</sup>）<sup>2</sup>=a<sup>2</sup>+2+a<sup>-2</sup>=9，<br />所以a<sup>2</sup>+a<sup>-2</sup>=7，A正确；<br />${（{a^{\\frac{1}{2}}}-{a^{-\\frac{1}{2}}}）^2}=a-2+{a^{-1}}=3-2=1$，<br />因为${a^{\\frac{1}{2}}}，{a^{-\\frac{1}{2}}}$的大小不确定，<br />所以${a^{\\frac{1}{2}}}-{a^{-\\frac{1}{2}}}=±1$，B正确；<br />${（{a^{\\frac{1}{2}}}+{a^{-\\frac{1}{2}}}）^2}=a+2+{a^{-1}}=3+2=5$，<br />因为${a^{\\frac{1}{2}}}＞0，{a^{-\\frac{1}{2}}}＞0$，所以${a^{\\frac{1}{2}}}+{a^{-\\frac{1}{2}}}=\\sqrt{5}$，C错误；<br />由立方和公式可得：${a^{\\frac{3}{2}}}+{a^{-\\frac{3}{2}}}={（a^{\\frac{1}{2}}）^3}+{（a^{-\\frac{1}{2}}）^3}=（{a^{-\\frac{1}{2}}}+{a^{\\frac{1}{2}}}）（a-1+{a^{-1}}）=\\sqrt{5}×（3-1）=2\\sqrt{5}$，D正确．<br />故选：ABD．",
+    "Discuss": "本题主要考查了有理数指数幂的运算性质，考查了完全平方公式和立方和公式的应用，属于中档题．",
+    "Answers": [
+      "0",
+      "1",
+      "3"
+    ],
+    "DisplayAnswer": "ABD",
+    "QuesFiles": [],
+    "QuesChilds": [],
+    "Degree": 0.6,
+    "RC": 0.0,
+    "Date": "2024-05-24T00:00:00",
+    "Seq": 0,
+    "Score": 0.0
+  },
+  {
+    "RealCount": 0,
+    "More": null,
+    "SID": "rBf-2b7f3v2yI810ji1aRFz-2b97ORgQMay5rsaJU-2fIX-2f-2b5xPO4uzlC963-2f2sqPH7RBbNiQzpJo-2fXGLS87n3HNEjGfOSXLaxYPbY44LTDcYGdYc-3d",
+    "ID": "00000000-0000-0000-0000-000000000000",
+    "Subject": 30,
+    "Cate": 2,
+    "CateName": "填空题",
+    "Label": "（2022•杭州模拟）",
+    "LabelReportID": null,
+    "ParentID": null,
+    "ParentSID": null,
+    "ParentContent": "",
+    "Content": "已知偶函数f（x）的定义域为R，满足f（x）-f（4-x）=0，且当x∈[0，2]，f（x）=2-x<sup>2</sup>，则f（2022）=<!--BA--><div class=\"quizPutTag\" contenteditable=\"true\"></div><!--EA-->．",
+    "Options": [],
+    "Points": [
+      {
+        "Key": "322129",
+        "Value": "抽象函数及其应用"
+      },
+      {
+        "Key": "32212D",
+        "Value": "函数的值"
+      },
+      {
+        "Key": "322126",
+        "Value": "函数奇偶性的性质与判断"
+      }
+    ],
+    "Topics": [
+      {
+        "Key": "11",
+        "Value": "计算题"
+      },
+      {
+        "Key": "34",
+        "Value": "方程思想"
+      },
+      {
+        "Key": "35",
+        "Value": "转化思想"
+      },
+      {
+        "Key": "49",
+        "Value": "综合法"
+      },
+      {
+        "Key": "51",
+        "Value": "函数的性质及应用"
+      },
+      {
+        "Key": "65",
+        "Value": "数学运算"
+      }
+    ],
+    "Analyse": "根据题意，根据函数性质可推得f（4+x）=f（x），即可得到f（2022）=f（4×505+2）=f（2），结合已知即可求得答案．",
+    "Method": "解：根据题意，因为函数f（x）的定义域为R，且为偶函数，故f（-x）=f（x），<br />则由f（x）-f（4-x）=0得：f（4-x）=f（x）=f（-x），<br />即f（4+x）=f（x），<br />故f（2022）=f（4×505+2）=f（2）=2-2<sup>2</sup>=-2．<br />故答案为：-2．",
+    "Discuss": "本题考查函数奇偶性的性质以及应用，涉及函数的周期性，属于基础题．",
+    "Answers": [
+      "-2"
+    ],
+    "DisplayAnswer": "-2．",
+    "QuesFiles": [],
+    "QuesChilds": [],
+    "Degree": 0.8,
+    "RC": 0.0,
+    "Date": "2024-06-05T00:00:00",
+    "Seq": 0,
+    "Score": 0.0
+  },
+  {
+    "RealCount": 0,
+    "More": null,
+    "SID": "rBf-2b7f3v2yI810ji1aRFz-2b97ORgQMay5rsaJU-2fIX-2f-2b5ZbtaJmEWUBKPIh4-2bICWIrefam-2b0gMK74S-2boV0oiwABMi99EY0z-2b5-2fPOXx3Gx4LLY-3d",
+    "ID": "00000000-0000-0000-0000-000000000000",
+    "Subject": 30,
+    "Cate": 2,
+    "CateName": "填空题",
+    "Label": "（2022•天津模拟）",
+    "LabelReportID": null,
+    "ParentID": null,
+    "ParentSID": null,
+    "ParentContent": "",
+    "Content": "用区间表示下列集合：<br />（1）{x|x＞-1}=<!--BA--><div class=\"quizPutTag\" contenteditable=\"true\"></div><!--EA-->；<br />（2）{x|2＜x≤5}=<!--BA--><div class=\"quizPutTag\" contenteditable=\"true\"></div><!--EA-->；<br />（3）{x|2≤x≤4}=<!--BA--><div class=\"quizPutTag\" contenteditable=\"true\"></div><!--EA-->；<br />（4）{x|-3≤x＜0或2≤x＜4}=<!--BA--><div class=\"quizPutTag\" contenteditable=\"true\"></div><!--EA-->；<br />（5）{x|-2＜x≤2且x≠0}=<!--BA--><div class=\"quizPutTag\" contenteditable=\"true\"></div><!--EA-->．",
+    "Options": [],
+    "Points": [
+      {
+        "Key": "321114",
+        "Value": "集合的表示法"
+      }
+    ],
+    "Topics": [
+      {
+        "Key": "35",
+        "Value": "转化思想"
+      },
+      {
+        "Key": "4R",
+        "Value": "转化法"
+      },
+      {
+        "Key": "5J",
+        "Value": "集合"
+      },
+      {
+        "Key": "65",
+        "Value": "数学运算"
+      }
+    ],
+    "Analyse": "（1）根据开区间的定义写出结论；<br />（2）根据左开右闭区间的定义写出结论；<br />（3）根据闭区间的定义写出结论；<br />（4）根据区间的定义结合并集运算写出结论；<br />（5）根据区间的定义结合集合运算写出结论．",
+    "Method": "解：（1）{x|x＞-1}=（-1，+∞）；<br />（2）{x|2＜x≤5}=（2，5]；<br />（3）{x|2≤x≤4}=[2，4]；<br />（4）{x|-3≤x＜0或2≤x＜4}=[-3，0）∪[2，4）；<br />（5）{x|-2＜x≤2且x≠0}=（-2，0）∪（0，2]．<br />故答案为：（1）（-1，+∞）；（2）（2，5]；（3）[2，4]；（4）[-3，0）∪[2，4）；（5）（-2，0）∪（0，2]．",
+    "Discuss": "本题主要考查区间的表示法，属于基础题．",
+    "Answers": [
+      "（-1，+∞）",
+      "（2，5]",
+      "[2，4]",
+      "[-3，0）∪[2，4）",
+      "（-2，0）∪（0，2]"
+    ],
+    "DisplayAnswer": "（1）（-1，+∞）；（2）（2，5]；（3）[2，4]；（4）[-3，0）∪[2，4）；（5）（-2，0）∪（0，2]．",
+    "QuesFiles": [],
+    "QuesChilds": [],
+    "Degree": 0.8,
+    "RC": 0.0,
+    "Date": "2024-06-04T00:00:00",
+    "Seq": 0,
+    "Score": 0.0
+  },
+  {
+    "RealCount": 0,
+    "More": null,
+    "SID": "rBf-2b7f3v2yI810ji1aRFz-2b97ORgQMay5rsaJU-2fIX-2f-2b6voiWZuyFU0BfTeIpJedeCQUK6rm-2fAidfBtmMOqBfE0QHPVA3fMwuOhI-2bmIa96h74-3d",
+    "ID": "00000000-0000-0000-0000-000000000000",
+    "Subject": 30,
+    "Cate": 2,
+    "CateName": "填空题",
+    "Label": "",
+    "LabelReportID": null,
+    "ParentID": null,
+    "ParentSID": null,
+    "ParentContent": "",
+    "Content": "棱长分别为1，2，3的长方体的所有顶点都在球O的球面上，则球O的表面积为 <!--BA--><div class=\"quizPutTag\" contenteditable=\"true\"></div><!--EA-->，体积为 <!--BA--><div class=\"quizPutTag\" contenteditable=\"true\"></div><!--EA-->．",
+    "Options": [],
+    "Points": [
+      {
+        "Key": "3233123",
+        "Value": "球的体积和表面积"
+      }
+    ],
+    "Topics": [
+      {
+        "Key": "36",
+        "Value": "整体思想"
+      },
+      {
+        "Key": "49",
+        "Value": "综合法"
+      },
+      {
+        "Key": "5U",
+        "Value": "球"
+      },
+      {
+        "Key": "65",
+        "Value": "数学运算"
+      }
+    ],
+    "Analyse": "长方体的体对角线的交点到各个顶点的距离相等，利用体对角线公式求得半径，结合球的表面积和体积公式，即得解．",
+    "Method": "解：由题意，长方体体对角线的交点到各个顶点的距离相等，即球心O为长方体体对角线的交点，<br />半径为体对角线的一半，即球O的半径r=$\\frac{\\sqrt{{1}^{2}+{2}^{2}+{3}^{2}}}{2}$=$\\frac{\\sqrt{14}}{2}$，<br />则球O的表面积为S=4πr<sup>2</sup>=4π×（$\\frac{\\sqrt{14}}{2}$）<sup>2</sup>=14π；<br />球O的体积为V=$\\frac{4}{3}$πr<sup>3</sup>=$\\frac{4}{3}$π（$\\frac{\\sqrt{14}}{2}$）<sup>3</sup>=$\\frac{7\\sqrt{14}}{3}$π，<br />故答案为：14π；$\\frac{7\\sqrt{14}}{3}$π．",
+    "Discuss": "本题考查长方体外接球的表面积和体积的求法，属于基础题．",
+    "Answers": [
+      "14π",
+      "$\\frac{7\\sqrt{14}}{3}$π"
+    ],
+    "DisplayAnswer": "14π；$\\frac{7\\sqrt{14}}{3}$π．",
+    "QuesFiles": [],
+    "QuesChilds": [],
+    "Degree": 0.7,
+    "RC": 0.0,
+    "Date": "2023-08-11T00:00:00",
+    "Seq": 0,
+    "Score": 0.0
+  },
+  {
+    "RealCount": 0,
+    "More": null,
+    "SID": "rBf-2b7f3v2yI810ji1aRFz-2b97ORgQMay5rsaJU-2fIX-2f-2b4mWDqyJmEW2iSS2EtBz8ok-2btF-2ff6VwaNRuilJ9PSTAED97kbwuwdMhitPcuFXPX-2fk-3d",
+    "ID": "00000000-0000-0000-0000-000000000000",
+    "Subject": 30,
+    "Cate": 2,
+    "CateName": "填空题",
+    "Label": "（2023秋•九龙坡区校级月考）",
+    "LabelReportID": null,
+    "ParentID": null,
+    "ParentSID": null,
+    "ParentContent": "",
+    "Content": "已知函数f（x）=$\\left\\{\\begin{array}{l}{lnx,}&{x≥1}\\\\{\\frac{1}{3}（x+5），}&{x＜1}\\end{array}\\right.$，f（f（-2））=<!--BA--><div class=\"quizPutTag\" contenteditable=\"true\"></div><!--EA-->，若x<sub>2</sub>＞x<sub>1</sub>且f（x<sub>1</sub>）=f（x<sub>2</sub>），则x<sub>1</sub>-x<sub>2</sub>的最大值是 <!--BA--><div class=\"quizPutTag\" contenteditable=\"true\"></div><!--EA-->．",
+    "Options": [],
+    "Points": [
+      {
+        "Key": "322422",
+        "Value": "分段函数的应用"
+      }
+    ],
+    "Topics": [
+      {
+        "Key": "11",
+        "Value": "计算题"
+      },
+      {
+        "Key": "31",
+        "Value": "数形结合"
+      },
+      {
+        "Key": "44",
+        "Value": "数形结合法"
+      },
+      {
+        "Key": "51",
+        "Value": "函数的性质及应用"
+      },
+      {
+        "Key": "65",
+        "Value": "数学运算"
+      }
+    ],
+    "Analyse": "根据函数解析式可得f（-2—）=1，进而可得f（f（-2）），作出函数f（x）的图象，令f（x<sub>1</sub>）=f（x<sub>2</sub>）=t,则0≤t＜2，构造函数g（t）=x<sub>1</sub>-x<sub>2</sub>=3t-e<sup>t</sup>-5，利用导数求出函数g（t）在区间[0，2）上的最大值，即得．",
+    "Method": "解：因为f（x）=$\\left\\{\\begin{array}{l}{lnx,}&{x≥1}\\\\{\\frac{1}{3}（x+5），}&{x＜1}\\end{array}\\right.$，<br />所以f（-2）=1，f（f（-2））=f（1）=0；<br />作出函数f（x）的图象，<br /><img alt=\"菁优网\" src=\"http://img.jyeoo.net/quiz/images/202311/49/5dc8672e.png\" style=\"vertical-align:middle\" /><br />设f（x<sub>1</sub>）=f（x<sub>2</sub>）=t,则0≤t＜2，<br />由$f（x_1）=\\frac{1}{3}（x_1+5）=t$，可得x<sub>1</sub>=3t-5，由f（x<sub>2</sub>）=lnx<sub>2</sub>=t,可得$x_2=e^t$，<br />令$g（t）=x_1-x_2=3t-e^t-5$，其中0≤t＜2，g'（t）=3-e<sup>t</sup>=0，可得t=ln3，<br />当0≤t＜ln3时，g'（t）＞0，此时函数g（t）单调递增，<br />当ln3＜t＜2时，g'（t）＜0，此时函数g（t）单调递减，<br />所以g（t）<sub>max</sub>=g（ln3）=3ln3-8，<br />因此，x<sub>1</sub>-x<sub>2</sub>的最大值为3ln3-8．<br />故答案为：0；3ln3-8．",
+    "Discuss": "本题主要考查分段函数及其应用，考查运算求解能力，属于中档题．",
+    "Answers": [
+      "0",
+      "3ln3-8"
+    ],
+    "DisplayAnswer": "0；3ln3-8．",
+    "QuesFiles": [],
+    "QuesChilds": [],
+    "Degree": 0.4,
+    "RC": 0.0,
+    "Date": "2023-11-04T00:00:00",
+    "Seq": 0,
+    "Score": 0.0
+  },
+  {
+    "RealCount": 0,
+    "More": null,
+    "SID": "rBf-2b7f3v2yI810ji1aRFz-2b97ORgQMay5rsaJU-2fIX-2f-2b52TPS8l5KdECd-2f4OuSpjXo-2fysx1ebWd-2bD8RporKv351RYZy48oNtbJowwLyKfsttc-3d",
+    "ID": "00000000-0000-0000-0000-000000000000",
+    "Subject": 30,
+    "Cate": 9,
+    "CateName": "解答题",
+    "Label": "（2022•德阳模拟）",
+    "LabelReportID": null,
+    "ParentID": null,
+    "ParentSID": null,
+    "ParentContent": "",
+    "Content": "已知圆C：（x+a）<sup>2</sup>+y<sup>2</sup>=r<sup>2</sup>（a＞0），圆心C到抛物线E：y<sup>2</sup>=-2x的准线的距离为$\\frac{15}{2}$，圆C截直线l：x+3y+2=0所得弦长为$\\sqrt{2}$．<br />（1）求圆C的方程．<br />（2）若P、Q分别为圆C与抛物线E上的点，求P、Q两点间距离的最小值．",
+    "Options": [],
+    "Points": [
+      {
+        "Key": "3235345",
+        "Value": "圆与圆锥曲线的综合"
+      },
+      {
+        "Key": "3235323",
+        "Value": "抛物线的性质"
+      }
+    ],
+    "Topics": [
+      {
+        "Key": "34",
+        "Value": "方程思想"
+      },
+      {
+        "Key": "49",
+        "Value": "综合法"
+      },
+      {
+        "Key": "5D",
+        "Value": "圆锥曲线的定义、性质与方程"
+      },
+      {
+        "Key": "65",
+        "Value": "数学运算"
+      }
+    ],
+    "Analyse": "（1）首先得到抛物线的准线方程与圆心坐标，由圆心到焦点的距离求出a,再求出圆心到直线的距离，最后根据弦长求出r<sup>2</sup>，即可得解；<br />（2）设Q（x<sub>0</sub>，y<sub>0</sub>），则${y}_{0}^{2}=-2{x}_{0}$，表示出|CQ|，结合二次函数的性质求出|CQ|的最小值，即可求出|PQ|的最小值．",
+    "Method": "<img alt=\"菁优网\" src=\"http://img.jyeoo.net/quiz/images/202405/231/2cf85a97.png\" style=\"vertical-align:middle;FLOAT:right\" />解：（1）抛物线E：y<sup>2</sup>=-2x的准线为：$x=\\frac{1}{2}$，<br />圆C：（x+a）<sup>2</sup>+y<sup>2</sup>=r<sup>2</sup>（a＞0）的圆心C（-a,0），<br />因为a＞0，所以$\\frac{1}{2}-（-a）=\\frac{15}{2}$，解得a=7，<br />又C（-7，0）到直线l的距离$d=\\frac{|-7+2|}{\\sqrt{10}}=\\frac{\\sqrt{10}}{2}$，<br />所以$2\\sqrt{{r}^{2}-{d}^{2}}=\\sqrt{2}$，则${r}^{2}={d}^{2}+\\frac{1}{2}=3$，<br />所以圆C：（x+7）<sup>2</sup>+y<sup>2</sup>=3．<br />（2）设Q（x<sub>0</sub>，y<sub>0</sub>），则${y}_{0}^{2}=-2{x}_{0}$，<br />所以$|CQ|=\\sqrt{{（{x}_{0}+7）}^{2}+{y}_{0}^{2}}=\\sqrt{{（{x}_{0}+7）}^{2}-2{x}_{0}}=\\sqrt{{x}_{0}^{2}+12{x}_{0}+49}$=$\\sqrt{{（{x}_{0}+6）}^{2}+13}$，<br />当x<sub>0</sub>=-6时，|CQ|取最小值$\\sqrt{13}$，又圆C的半径为$\\sqrt{3}$，<br />所以圆C与抛物线E无公共点，且|PQ|的最小值为$\\sqrt{13}-\\sqrt{3}$．",
+    "Discuss": "本题考查圆和抛物线的方程、性质，以及直线和圆的位置关系，考查方程思想和运算能力，属于中档题．",
+    "Answers": [],
+    "DisplayAnswer": "（1）（x+7）<sup>2</sup>+y<sup>2</sup>=3；<br />（2）$\\sqrt{13}$$-\\sqrt{3}$．",
+    "QuesFiles": [],
+    "QuesChilds": [],
+    "Degree": 0.5,
+    "RC": 0.0,
+    "Date": "2024-06-05T00:00:00",
+    "Seq": 0,
+    "Score": 0.0
+  },
+  {
+    "RealCount": 0,
+    "More": null,
+    "SID": "rBf-2b7f3v2yI810ji1aRFz-2b97ORgQMay5rsaJU-2fIX-2f-2b4hEadOL45qHmyQPQOBM-2fP-2bCYMfScYLOhtbVkvTgfB2Ay4xCRSjKpMIYWJRS5X3n6c-3d",
+    "ID": "00000000-0000-0000-0000-000000000000",
+    "Subject": 30,
+    "Cate": 9,
+    "CateName": "解答题",
+    "Label": "（2022•德阳模拟）",
+    "LabelReportID": null,
+    "ParentID": null,
+    "ParentSID": null,
+    "ParentContent": "",
+    "Content": "已知椭圆$C：\\frac{{x}^{2}}{{a}^{2}}+\\frac{{y}^{2}}{{b}^{2}}=1（a＞b＞0）$的焦距为2，经过点$（1，\\frac{\\sqrt{2}}{2}）$．<br />（1）求椭圆C的标准方程．<br />（2）椭圆C的左顶点为P，过其右焦点F且斜率不为0的直线l交椭圆C于M，N两点，记直线PM，PN的斜率分别为k<sub>1</sub>，k<sub>2</sub>，证明：k<sub>1</sub>k<sub>2</sub>为定值．",
+    "Options": [],
+    "Points": [
+      {
+        "Key": "3235315",
+        "Value": "直线与椭圆的综合"
+      },
+      {
+        "Key": "3235313",
+        "Value": "椭圆的标准方程"
+      }
+    ],
+    "Topics": [
+      {
+        "Key": "15",
+        "Value": "综合题"
+      },
+      {
+        "Key": "38",
+        "Value": "对应思想"
+      },
+      {
+        "Key": "49",
+        "Value": "综合法"
+      },
+      {
+        "Key": "5D",
+        "Value": "圆锥曲线的定义、性质与方程"
+      },
+      {
+        "Key": "62",
+        "Value": "逻辑推理"
+      },
+      {
+        "Key": "65",
+        "Value": "数学运算"
+      }
+    ],
+    "Analyse": "（1）根据离心率以及椭圆过的点，列式求解，即可求得答案；<br />（2）设直线方程，联立椭圆方程，可得根与系数的关系，表示出k<sub>1</sub>k<sub>2</sub>，结合根与系数的关系式化简，即可得结论．",
+    "Method": "解：（1）因为椭圆C的焦距为2，经过点$（1，\\frac{\\sqrt{2}}{2}）$，<br />所以$\\left\\{\\begin{array}{l}2c=2\\\\ \\frac{1}{{a}^{2}}+\\frac{1}{2{b}^{2}}=1\\\\{a}^{2}={b}^{2}+{c}^{2}\\end{array}\\right.$，<br />解得$\\left\\{\\begin{array}{l}a=\\sqrt{2}\\\\ b=1\\\\ c=1\\end{array}\\right.$，<br />则椭圆C的标准方程为$\\frac{x^{2}}{2}+y^{2}=1$；<br />（2）证明：由（1）知$P（-\\sqrt{2}，0），F（1，0）$，<br />当直线l斜率存在时，<br />不妨设直线l的方程为y=k（x-1），k≠0，M（x<sub>1</sub>，y<sub>1</sub>），N（x<sub>2</sub>，y<sub>2</sub>），<br />联立$\\left\\{\\begin{array}{l}y=k（x-1）\\\\ \\frac{{x}^{2}}{2}+{y}^{2}=1\\end{array}\\right.$，消去y并整理得（1+2k<sup>2</sup>）x<sup>2</sup>-4k<sup>2</sup>x+2k<sup>2</sup>-2=0，<br />因为直线l过椭圆右焦点F，<br />所以Δ＞0，<br />由韦达定理得${x}_{1}+{x}_{2}=\\frac{4{k}^{2}}{1+2{k}^{2}}，{x}_{1}{x}_{2}=\\frac{2{k}^{2}-2}{1+2{k}^{2}}$，<br />此时${y}_{1}{y}_{2}={k}^{2}（{x}_{1}-1）（{x}_{2}-1）$=k<sup>2</sup>[x<sub>1</sub>x<sub>2</sub>-（x<sub>1</sub>+x<sub>2</sub>）+1]=${k}^{2}（\\frac{2{k}^{2}-2}{1+2{k}^{2}}-\\frac{4{k}^{2}}{1+2{k}^{2}}+1）$=$\\frac{-{k}^{2}}{1+2{k}^{2}}$，<br />$（{x}_{1}+\\sqrt{2}）（{x}_{2}+\\sqrt{2}）={x}_{1}{x}_{2}+\\sqrt{2}（{x}_{1}+{x}_{2}）+2$=$\\frac{2{k}^{2}-2}{1+2{k}^{2}}+\\frac{4\\sqrt{2}{k}^{2}}{1+2{k}^{2}}+2$=$\\frac{（6+4\\sqrt{2}）{k}^{2}}{1+2{k}^{2}}$，<br />则${k}_{1}{k}_{2}=\\frac{{y}_{1}{y}_{2}}{（{x}_{1}+\\sqrt{2}）（{x}_{2}+\\sqrt{2}）}=-\\frac{1}{6+4\\sqrt{2}}=\\frac{2\\sqrt{2}-3}{2}$；<br />当直线l斜率不存在时，直线l的方程为x=1，<br />此时$M（1，\\frac{\\sqrt{2}}{2}），N（1，-\\frac{\\sqrt{2}}{2}）$，<br />可得${k}_{1}=\\frac{\\sqrt{2}}{2（1+\\sqrt{2}）}，{k}_{2}=-\\frac{\\sqrt{2}}{2（1+\\sqrt{2}）}$，<br />则${k}_{1}{k}_{2}=\\frac{2\\sqrt{2}-3}{2}$．<br />综上所述，k<sub>1</sub>k<sub>2</sub>为定值，定值为$\\frac{2\\sqrt{2}-3}{2}$．",
+    "Discuss": "本题考查椭圆的方程以及直线与圆锥曲线的综合问题，考查了逻辑推理、分类讨论和运算能力，属于中档题．",
+    "Answers": [],
+    "DisplayAnswer": "（1）$\\frac{x^{2}}{2}+y^{2}=1$；<br />（2）证明过程见解析．",
+    "QuesFiles": [],
+    "QuesChilds": [],
+    "Degree": 0.6,
+    "RC": 0.0,
+    "Date": "2024-05-28T00:00:00",
+    "Seq": 0,
+    "Score": 0.0
+  }
+]
